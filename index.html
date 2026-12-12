@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sapsan High-Speed Train Simulation</title>
+<title>Sapsan Cosmic Express — Galaxie & Wettkampf Edition</title>
 <style>
   * {
     box-sizing: border-box;
@@ -13,26 +13,48 @@
     font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   }
   body {
-    background-color: #050811;
-    color: #fff;
+    background: #040711;
+    color: #f8fafc;
     overflow: hidden;
     display: flex;
     flex-direction: column;
     height: 100vh;
   }
+  #game-wrapper {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: filter 0.15s ease;
+  }
   #status-banner {
-    background: linear-gradient(90deg, #8b0000, #d31919, #8b0000);
-    color: #ffffff;
+    background: linear-gradient(90deg, #7f1d1d, #dc2626, #7f1d1d);
+    color: #fff;
     text-align: center;
-    padding: 12px 20px;
-    font-size: 16px;
-    font-weight: 700;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 800;
     letter-spacing: 1px;
     text-transform: uppercase;
-    box-shadow: 0 4px 15px rgba(211, 25, 25, 0.5);
-    z-index: 10;
-    border-bottom: 2px solid #ff4d4d;
-    transition: background 0.3s ease;
+    border-bottom: 2px solid #f87171;
+    z-index: 15;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .hud-stats {
+    display: flex;
+    gap: 14px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .hud-pill {
+    background: rgba(0, 0, 0, 0.45);
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.2);
   }
   #canvas-container {
     flex: 1;
@@ -45,797 +67,960 @@
     width: 100%;
     height: 100%;
   }
-  #controls {
-    background: rgba(12, 18, 32, 0.95);
-    border-top: 1px solid #263554;
-    padding: 16px 30px;
+  /* Overlays */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(4, 7, 17, 0.88);
+    backdrop-filter: blur(8px);
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 25px;
-    z-index: 10;
-    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.6);
+    justify-content: center;
+    z-index: 30;
+    padding: 20px;
+    text-align: center;
   }
-  .speed-control {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    flex: 1;
-  }
-  .speed-display {
-    min-width: 135px;
-    font-size: 22px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    color: #38bdf8;
-    text-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
-  }
-  .speed-display span {
-    font-size: 13px;
-    color: #94a3b8;
-    font-weight: 600;
-  }
-  input[type=range] {
-    -webkit-appearance: none;
-    width: 100%;
-    height: 8px;
-    background: #1e293b;
-    border-radius: 5px;
-    outline: none;
+  .hidden { display: none !important; }
+  .card {
+    background: #0f172a;
     border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 24px;
+    max-width: 720px;
+    width: 100%;
+    max-height: 86vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.8);
   }
-  input[type=range]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: #e11d48;
-    cursor: pointer;
-    border: 2px solid #fff;
-    box-shadow: 0 0 12px rgba(225, 29, 72, 0.8);
-    transition: transform 0.1s;
+  h1 {
+    font-size: 32px;
+    background: linear-gradient(90deg, #38bdf8, #a855f7, #f43f5e);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
   }
-  input[type=range]::-webkit-slider-thumb:hover {
-    transform: scale(1.15);
-  }
-  .btn-group {
-    display: flex;
-    gap: 12px;
+  h2 { font-size: 22px; margin-bottom: 14px; color: #38bdf8; }
+  p { color: #cbd5e1; margin-bottom: 14px; line-height: 1.5; font-size: 14px; }
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-top: 14px;
   }
   button {
     background: #1e293b;
     color: #f8fafc;
     border: 1px solid #475569;
-    padding: 10px 20px;
-    font-size: 14px;
+    padding: 10px 16px;
+    font-size: 13px;
     font-weight: 700;
-    border-radius: 6px;
+    border-radius: 8px;
     cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
     transition: all 0.15s ease;
   }
-  button:hover {
-    background: #334155;
-    border-color: #94a3b8;
+  button:hover { background: #334155; border-color: #38bdf8; transform: translateY(-1px); }
+  button.primary { background: linear-gradient(135deg, #2563eb, #7c3aed); border-color: #60a5fa; font-size: 15px; }
+  button.primary:hover { filter: brightness(1.15); }
+  button.danger { background: #991b1b; border-color: #ef4444; }
+  button.success { background: #15803d; border-color: #4ade80; }
+  .code-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
   }
-  button#btn-pause.active {
-    background: #d97706;
-    border-color: #fbbf24;
+  input[type="text"] {
+    background: #020617;
+    border: 1px solid #475569;
     color: #fff;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
   }
-  button#btn-reset {
-    background: #991b1b;
-    border-color: #ef4444;
+  input[type="text"]:focus { border-color: #38bdf8; }
+  .skin-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
   }
-  button#btn-reset:hover {
-    background: #b91c1c;
+  .skin-item {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
   }
+  .skin-preview {
+    width: 100%;
+    height: 24px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #1e293b;
+    gap: 12px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 8px;
+    border-bottom: 1px solid #1e293b;
+    text-align: center;
+  }
+  th { color: #38bdf8; }
+  #controls {
+    background: rgba(10, 15, 28, 0.96);
+    border-top: 1px solid #1e293b;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    z-index: 15;
+    flex-wrap: wrap;
+  }
+  .speed-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 240px;
+  }
+  .speed-readout {
+    min-width: 175px;
+    font-weight: 800;
+    font-size: 15px;
+    color: #38bdf8;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    flex: 1;
+    accent-color: #e11d48;
+    cursor: pointer;
+  }
+  .badge-online { color: #4ade80; font-weight: bold; }
+  .badge-offline { color: #facc15; font-weight: bold; }
 </style>
 </head>
 <body>
 
-  <div id="status-banner">SYSTEM READY — NORMAL OPERATION</div>
+<div id="game-wrapper">
+  <div id="status-banner">
+    <span id="banner-text">SAPSAN COSMIC EXPRESS — BEREIT</span>
+    <div class="hud-stats">
+      <span class="hud-pill" id="net-status">🟢 ONLINE</span>
+      <span class="hud-pill">🪙 <span id="hud-coins">0</span></span>
+      <span class="hud-pill">⭐ <span id="hud-score">0</span></span>
+      <span class="hud-pill">⏱️ <span id="hud-time">0.0s</span></span>
+      <span class="hud-pill" id="hud-fps">60 FPS</span>
+    </div>
+  </div>
 
   <div id="canvas-container">
-    <canvas id="simCanvas"></canvas>
-  </div>
+    <canvas id="gameCanvas"></canvas>
 
-  <div id="controls">
-    <div class="speed-control">
-      <div class="speed-display"><span id="speed-val" style="font-size:24px;color:#fff;">0</span> <span>KM/H</span></div>
-      <input type="range" id="speed-slider" min="0" max="600" value="0" step="1">
+    <!-- TRAILER OVERLAY -->
+    <div id="overlay-trailer" class="overlay">
+      <div class="card" style="background: rgba(15,23,42,0.75); border-color: #38bdf8;">
+        <p style="color:#38bdf8; font-weight:800; letter-spacing:2px;">🎬 OFFIZIELLER GAMEPLAY-TRAILER</p>
+        <h1>SAPSAN: GALAXY EXPRESS</h1>
+        <p id="trailer-subtitle">Rase mit 10⁶⁶ km/h über die Schienen hinaus direkt ins Herz der Andromeda-Galaxie!</p>
+        <div class="code-row">
+          <button class="primary" onclick="startGame('solo')">▶ JETZT SPIELEN (SOLO)</button>
+          <button onclick="openOverlay('overlay-menu')">☰ HAUPTMENÜ</button>
+        </div>
+      </div>
     </div>
-    <div class="btn-group">
-      <button id="btn-pause">Pause</button>
-      <button id="btn-reset">Reset</button>
-    </div>
-  </div>
 
-<script>
-const canvas = document.getElementById('simCanvas');
+    <!-- MAIN MENU -->
+    <div id="overlay-menu" class="overlay hidden">
+      <div class="card">
+        <h1>SAPSAN COSMIC EXPRESS</h1>
+        <p>Steuere deinen Zug mit <b>W/S oder Pfeiltasten</b> (oder Maus/Touch). Weiche Schwarzen Löchern aus (+5 Coins) und erreiche die leuchtende Spiralgalaxie!</p>
+
+        <div class="code-row">
+          <button id="btn-net-toggle" onclick="toggleNetworkMode()">Modus: 🟢 ONLINE</button>
+          <button onclick="openOverlay('overlay-friends')">👥 Freunde & Wettkampf</button>
+        </div>
+
+        <div class="menu-grid">
+          <button class="primary" onclick="startGame('solo')">🚀 Solo Spielen</button>
+          <button class="primary" style="background:linear-gradient(135deg,#059669,#0284c7);" onclick="startGame('versus')">⚔️ 2-Spieler Wettkampf</button>
+          <button onclick="openOverlay('overlay-shop')">🎨 Skin-Shop & Codes</button>
+          <button onclick="openOverlay('overlay-scores')">🏆 Punkte & Spielzeit</button>
+          <button onclick="openOverlay('overlay-settings')">⚙️ Einstellungen</button>
+          <button class="danger" onclick="quitGame()">🚪 Beenden</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SKIN SHOP & CREATOR/PROMO CODES -->
+    <div id="overlay-shop" class="overlay hidden">
+      <div class="card">
+        <h2>🎨 ZUG SKIN-SHOP</h2>
+        <p>Deine Coins: <b>🪙 <span id="shop-coins">0</span></b> | Creator-Rabatt: <b id="creator-badge" style="color:#f43f5e;">Keiner (0%)</b></p>
+
+        <div class="code-row">
+          <input type="text" id="input-creator" placeholder="Creator-Code (z.B. FloxiSp)">
+          <button class="success" onclick="redeemCreatorCode()">Creator aktivieren</button>
+        </div>
+        <div class="code-row">
+          <input type="text" id="input-promo" placeholder="Promo-Code (z.B. Floxi22)">
+          <button class="primary" onclick="redeemPromoCode()">Code einlösen</button>
+        </div>
+        <p id="code-feedback" style="color:#4ade80; font-weight:700; min-height:20px;"></p>
+
+        <div class="skin-list" id="skin-container"></div>
+
+        <div style="margin-top:16px;">
+          <button onclick="openOverlay('overlay-menu')">⬅ Zurück zum Menü</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FRIENDS & MULTIPLAYER / WETTKAMPF -->
+    <div id="overlay-friends" class="overlay hidden">
+      <div class="card">
+        <h2>👥 FREUNDE EINLADEN & WETTKAMPF</h2>
+        <p id="friends-net-info">Online-Lobby aktiv! Teile deinen Einladungslink mit Freunden oder startet direkt den lokalen 2-Spieler-Wettkampf auf einem Bildschirm.</p>
+        <div class="code-row">
+          <input type="text" id="invite-link" readonly value="https://sapsan-galaxy.play" style="width:300px;">
+          <button class="success" onclick="copyInviteLink()">📋 Link kopieren</button>
+        </div>
+        <p id="invite-feedback" style="color:#38bdf8; font-weight:700;"></p>
+        <div class="menu-grid" style="margin-bottom:14px;">
+          <button class="primary" onclick="startGame('coop')">🤝 Zusammen Spielen (Koop)</button>
+          <button class="primary" style="background:linear-gradient(135deg,#dc2626,#ea580c);" onclick="startGame('versus')">⚔️ 1v1 Wettkampf starten</button>
+        </div>
+        <p style="font-size:12px; color:#94a3b8;">Steuerung im 2-Spieler-Modus: <b>Spieler 1 (Blau): W / S</b> | <b>Spieler 2 (Gold): Pfeil Hoch / Runter</b></p>
+        <button onclick="openOverlay('overlay-menu')">⬅ Zurück</button>
+      </div>
+    </div>
+
+    <!-- HIGHSCORE & PLAYTIME TABLE -->
+🏆 PUNKTE & SPIELZEIT LISTE
+Gesamtspielzeit: 0.0s | Beste Punktzahl: 0
+
+	Modus	Punkte	Coins	Spielzeit
+
+⬅ Zurück
+
+
+⚙️ EINSTELLUNGEN
+
+🔊 Lautstärke (50%)
+
+
+
+☀️ Bildschirm-Helligkeit (100%)
+
+
+
+🖥️ Bildschirmgröße
+
+Vollbild an/aus
+
+
+
+⚡ Ziel-FPS Limit
+
+60 FPS
+120 FPS
+30 FPS (Energiespar)
+
+
+
+✔ Übernehmen
+🚪 Spiel beenden
+
+
+💥 VON SCHWARZEM LOCH VERSCHLUCKT!
+Du bist einem Schwarzen Loch zu nahe gekommen!
+🔄 Nochmal Spielen
+🎨 Skin-Shop
+🏆 Bestenliste
+☰ Hauptmenü
+
+
+
+0 km/h
+
+
+
+⏸ Pause
+🛒 Shop
+⚙️ Optionen
+☰ Menü
+
+
+const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
-const slider = document.getElementById('speed-slider');
-const speedValText = document.getElementById('speed-val');
-const statusBanner = document.getElementById('status-banner');
-const btnPause = document.getElementById('btn-pause');
-const btnReset = document.getElementById('btn-reset');
-
-let width, height;
+const speedSlider = document.getElementById('speed-slider');
+const speedDisplay = document.getElementById('speed-display');
+let width = 800, height = 500;
 function resize() {
-  width = canvas.width = canvas.parentElement.clientWidth;
-  height = canvas.height = canvas.parentElement.clientHeight;
+width = canvas.width = canvas.parentElement.clientWidth;
+height = canvas.height = canvas.parentElement.clientHeight;
 }
 window.addEventListener('resize', resize);
 resize();
-
-// Simulation State
-let targetSpeed = 0;
-let currentSpeed = 0;
-let isPaused = false;
-let distanceTraveled = 0;
-
-// Camera State
-let camZoom = 1.0;
-let camOffsetX = 0;
-let camOffsetY = 0;
-
-// Environment Data
-const stars = Array.from({ length: 120 }, () => ({
-  x: Math.random(),
-  y: Math.random() * 0.65,
-  size: Math.random() * 1.8 + 0.4,
-  alpha: Math.random() * 0.8 + 0.2
-}));
-
-const mountains = [
-  { x: 0, w: 500, h: 180 },
-  { x: 400, w: 650, h: 240 },
-  { x: 950, w: 550, h: 160 },
-  { x: 1400, w: 700, h: 260 },
-  { x: 2000, w: 600, h: 190 }
+// --- GAME STATE ---
+let gameState = 'trailer'; // 'trailer' | 'playing' | 'paused' | 'gameover' | 'menu'
+let gameMode = 'solo'; // 'solo' | 'coop' | 'versus'
+let isOnline = true;
+let coins = 25;
+let score = 0;
+let sessionTime = 0;
+let totalPlayTime = 0;
+let matchHistory = [];
+// Creator & Promo Codes
+let creatorActive = false; // FloxiSp -> 40% Discount
+let promoFloxi22Used = false; // Floxi22 -> +150 Coins
+// Skins
+const skins = [
+{ id: 'sapsan', name: 'Sapsan Klassik', basePrice: 0, owned: true, body: '#f1f5f9', stripe: '#dc2626', band: '#1d4ed8' },
+{ id: 'galaxy', name: 'Andromeda Neon', basePrice: 20, owned: false, body: '#1e1b4b', stripe: '#e879f9', band: '#38bdf8' },
+{ id: 'gold', name: 'Floxi Gold Edition', basePrice: 40, owned: false, body: '#fef08a', stripe: '#b45309', band: '#f59e0b' },
+{ id: 'cyber', name: 'Cyber Schwarz-Rot', basePrice: 60, owned: false, body: '#0f172a', stripe: '#ef4444', band: '#334155' }
 ];
-
-// Pantograph Sparks & Lightning
+let equippedSkin = skins[0];
+// Settings
+let volume = 0.5;
+let targetFps = 60;
+let lastFrameTime = 0;
+let fpsCounter = 60;
+// Physics & Speed (Up to 10^66 km/h)
+let sliderVal = 0;
+let currentSpeed = 0;
+let distance = 0;
+// Players
+let p1 = { y: 0, vy: 0, score: 0, alive: true };
+let p2 = { y: 40, vy: 0, score: 0, alive: true };
+let couplerGuy = { state: 'standing', x: 0, y: -14, vx: 0, vy: 0 };
+// Entities
+let blackHoles = [];
 let sparks = [];
-let lightningBolts = [];
-let arcTimer = 0;
-
-// Train Geometry Constants (Local space relative to train center)
-// Train faces RIGHT (+X)
-const carWidth = 420;
-const carHeight = 68;
-const gapWidth = 26;
-const frontCarX = gapWidth / 2;         // +13 to +433
-const rearCarX = -gapWidth / 2 - carWidth; // -433 to -13
-const roofY = -carHeight;               // -68
-const wheelRadius = 14;
-
-// Stickman 2 (Coupler -> Roof -> Fall)
-const p2Initial = {
-  x: 0,
-  y: -14, // Standing on coupler
-  state: 'standing', // 'standing' | 'sliding' | 'falling' | 'gone'
-  vx: 0,
-  vy: 0,
-  rotation: 0,
-  slideProgress: 0
+let stars = Array.from({ length: 140 }, () => ({
+x: Math.random(),
+y: Math.random(),
+r: Math.random() * 1.8 + 0.4,
+hue: 200 + Math.random() * 120
+}));
+// Input
+const keys = {};
+window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; initAudio(); });
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+canvas.addEventListener('pointermove', e => {
+if (gameState !== 'playing') return;
+const rect = canvas.getBoundingClientRect();
+const relY = (e.clientY - rect.top) - height * 0.55;
+p1.y += (relY - p1.y) * 0.15;
+});
+speedSlider.addEventListener('input', e => {
+sliderVal = parseFloat(e.target.value);
+initAudio();
+});
+// --- PLEASANT REALISTIC WEB AUDIO ENGINE ---
+let audioCtx = null;
+let noiseGain = null;
+let clatterTimer = 0;
+function initAudio() {
+if (audioCtx) {
+if (audioCtx.state === 'suspended') audioCtx.resume();
+return;
+}
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+audioCtx = new AudioContext();
+// Soft low-pass filtered brown/pink-style rumble for smooth train motion
+const bufferSize = audioCtx.sampleRate * 2;
+const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+const data = buffer.getChannelData(0);
+let lastOut = 0;
+for (let i = 0; i < bufferSize; i++) {
+const white = Math.random() * 2 - 1;
+data[i] = (lastOut + (0.02 * white)) / 1.02;
+lastOut = data[i];
+data[i] *= 2.5;
+}
+const noiseSource = audioCtx.createBufferSource();
+noiseSource.buffer = buffer;
+noiseSource.loop = true;
+const filter = audioCtx.createBiquadFilter();
+filter.type = 'lowpass';
+filter.frequency.value = 160; // Warm, deep, non-annoying tone
+noiseGain = audioCtx.createGain();
+noiseGain.gain.value = 0;
+noiseSource.connect(filter);
+filter.connect(noiseGain);
+noiseGain.connect(audioCtx.destination);
+noiseSource.start();
+}
+function playSoftClatter() {
+if (!audioCtx || volume <= 0 || currentSpeed < 5 || currentSpeed > 2500) return;
+const osc = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+osc.type = 'sine';
+osc.frequency.setValueAtTime(95, audioCtx.currentTime);
+osc.frequency.exponentialRampToValueAtTime(42, audioCtx.currentTime + 0.08);
+gain.gain.setValueAtTime(0.08 * volume, audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.09);
+osc.connect(gain);
+gain.connect(audioCtx.destination);
+osc.start();
+osc.stop(audioCtx.currentTime + 0.09);
+}
+function playCoinChime() {
+if (!audioCtx || volume <= 0) return;
+const osc = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+osc.type = 'triangle';
+osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
+osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.07); // A5
+gain.gain.setValueAtTime(0.1 * volume, audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+osc.connect(gain);
+gain.connect(audioCtx.destination);
+osc.start();
+osc.stop(audioCtx.currentTime + 0.25);
+}
+// --- SPEED CALCULATION (0 to 10^66 km/h) ---
+function computeSpeedFromSlider(val) {
+if (val <= 0) return 0;
+if (val <= 30) {
+// 0 to 600 km/h smooth range
+return (val / 30) * 600;
+}
+// Exponential scaling up to 10^66 km/h
+const exp = 2.778 + ((val - 30) / 70) * (66 - 2.778);
+return Math.pow(10, exp);
+}
+function formatSpeed(spd) {
+if (spd < 10000) return Math.round(spd).toLocaleString('de-DE') + ' km/h';
+if (spd < 1e12) return (spd / 1e9).toFixed(2) + ' Mrd. km/h';
+const exp = Math.floor(Math.log10(spd));
+const mantissa = (spd / Math.pow(10, exp)).toFixed(2);
+return ${mantissa} × 10^${exp} km/h;
+}
+// --- UI & MENU LOGIC ---
+function openOverlay(id) {
+document.querySelectorAll('.overlay').forEach(el => el.classList.add('hidden'));
+if (id) {
+document.getElementById(id).classList.remove('hidden');
+if (gameState === 'playing') gameState = 'paused';
+}
+if (id === 'overlay-shop') renderShop();
+if (id === 'overlay-scores') renderScores();
+}
+function resumeFromSettings() {
+openOverlay(null);
+if (p1.alive) gameState = 'playing';
+}
+function startGame(mode) {
+initAudio();
+gameMode = mode;
+gameState = 'playing';
+score = 0;
+sessionTime = 0;
+p1 = { y: 0, vy: 0, score: 0, alive: true };
+p2 = { y: -60, vy: 0, score: 0, alive: mode !== 'solo' };
+couplerGuy = { state: 'standing', x: 0, y: -14, vx: 0, vy: 0 };
+blackHoles = [];
+if (sliderVal < 15) {
+sliderVal = 24; // ~480 km/h start action
+speedSlider.value = sliderVal;
+}
+openOverlay(null);
+}
+function togglePause() {
+if (gameState === 'playing') {
+gameState = 'paused';
+document.getElementById('btn-pause').textContent = '▶ Weiter';
+} else if (gameState === 'paused') {
+gameState = 'playing';
+document.getElementById('btn-pause').textContent = '⏸ Pause';
+}
+}
+function quitGame() {
+gameState = 'trailer';
+sliderVal = 0;
+speedSlider.value = 0;
+openOverlay('overlay-trailer');
+}
+function toggleNetworkMode() {
+isOnline = !isOnline;
+document.getElementById('btn-net-toggle').textContent = isOnline ? 'Modus: 🟢 ONLINE' : 'Modus: 🟡 OFFLINE';
+document.getElementById('net-status').textContent = isOnline ? '🟢 ONLINE' : '🟡 OFFLINE';
+document.getElementById('friends-net-info').textContent = isOnline
+? 'Online-Lobby aktiv! Teile deinen Einladungslink mit Freunden.'
+: 'Offline-Modus aktiv: Du kannst alle Modi lokal spielen!';
+}
+function copyInviteLink() {
+const input = document.getElementById('invite-link');
+input.select();
+navigator.clipboard?.writeText(input.value);
+document.getElementById('invite-feedback').textContent = '✅ Einladungslink kopiert! Dein Freund kann jetzt beitreten.';
+}
+function redeemCreatorCode() {
+const val = document.getElementById('input-creator').value.trim();
+const fb = document.getElementById('code-feedback');
+if (val.toLowerCase() === 'floxisp') {
+creatorActive = true;
+document.getElementById('creator-badge').textContent = 'FloxiSp (-40% Rabatt!)';
+fb.style.color = '#4ade80';
+fb.textContent = '🎉 Creator-Code "FloxiSp" aktiviert! Alle Skins sind jetzt 40% günstiger!';
+renderShop();
+} else {
+fb.style.color = '#f87171';
+fb.textContent = '❌ Ungültiger Creator-Code.';
+}
+}
+function redeemPromoCode() {
+const val = document.getElementById('input-promo').value.trim();
+const fb = document.getElementById('code-feedback');
+if (val.toLowerCase() === 'floxi22') {
+if (!promoFloxi22Used) {
+promoFloxi22Used = true;
+coins += 150;
+fb.style.color = '#4ade80';
+fb.textContent = '🎁 Code "Floxi22" eingelöst! +150 Gratis-Coins erhalten!';
+renderShop();
+} else {
+fb.style.color = '#facc15';
+fb.textContent = '⚠️ Code "Floxi22" wurde bereits eingelöst.';
+}
+} else {
+fb.style.color = '#f87171';
+fb.textContent = '❌ Ungültiger Promo-Code.';
+}
+}
+function renderShop() {
+document.getElementById('shop-coins').textContent = coins;
+const container = document.getElementById('skin-container');
+container.innerHTML = '';
+skins.forEach(skin => {
+const finalPrice = creatorActive ? Math.floor(skin.basePrice * 0.6) : skin.basePrice;
+const div = document.createElement('div');
+div.className = 'skin-item';
+div.innerHTML = <div class="skin-preview" style="background: linear-gradient(180deg, ${skin.body} 50%, ${skin.stripe} 50%, ${skin.stripe} 65%, ${skin.band} 65%);"></div> <strong>${skin.name}</strong> <span>${skin.owned ? 'Freigeschaltet' :🪙 ${finalPrice} Coins}</span> ;
+const btn = document.createElement('button');
+if (equippedSkin.id === skin.id) {
+btn.textContent = '✔ Ausgerüstet';
+btn.className = 'success';
+} else if (skin.owned) {
+btn.textContent = 'Ausrüsten';
+btn.onclick = () => { equippedSkin = skin; renderShop(); };
+} else {
+btn.textContent = 'Kaufen';
+btn.className = 'primary';
+btn.onclick = () => {
+if (coins >= finalPrice) {
+coins -= finalPrice;
+skin.owned = true;
+equippedSkin = skin;
+playCoinChime();
+renderShop();
+} else {
+document.getElementById('code-feedback').style.color = '#f87171';
+document.getElementById('code-feedback').textContent = 'Nicht genug Coins! Weiche Schwarzen Löchern aus oder nutze Code Floxi22.';
+}
 };
-let p2 = { ...p2Initial };
-
-// Event Listeners
-slider.addEventListener('input', (e) => {
-  targetSpeed = parseFloat(e.target.value);
-});
-
-btnPause.addEventListener('click', () => {
-  isPaused = !isPaused;
-  btnPause.textContent = isPaused ? 'Resume' : 'Pause';
-  btnPause.classList.toggle('active', isPaused);
-});
-
-btnReset.addEventListener('click', () => {
-  targetSpeed = 0;
-  currentSpeed = 0;
-  slider.value = 0;
-  isPaused = false;
-  btnPause.textContent = 'Pause';
-  btnPause.classList.remove('active');
-  p2 = { ...p2Initial };
-  sparks = [];
-  lightningBolts = [];
-  camZoom = 1.0;
-  camOffsetX = 0;
-  camOffsetY = 0;
-  updateBanner();
-});
-
-function updateBanner() {
-  if (p2.state === 'sliding') {
-    statusBanner.textContent = 'CRITICAL WARNING: 476+ KM/H — PASSENGER ON COUPLER LOST GRIP!';
-    statusBanner.style.background = 'linear-gradient(90deg, #991b1b, #ef4444, #991b1b)';
-  } else if (p2.state === 'falling' || p2.state === 'gone') {
-    statusBanner.textContent = 'EMERGENCY ALERT: PASSENGER FALLEN FROM TRAIN AT HIGH SPEED!';
-    statusBanner.style.background = 'linear-gradient(90deg, #7f1d1d, #dc2626, #7f1d1d)';
-  } else if (currentSpeed >= 400) {
-    statusBanner.textContent = 'DANGER: EXTREME AERODYNAMIC DRAG — APPROACHING CRITICAL THRESHOLD';
-    statusBanner.style.background = 'linear-gradient(90deg, #9a3412, #ea580c, #9a3412)';
-  } else if (currentSpeed > 250) {
-    statusBanner.textContent = 'HIGH-SPEED OPERATION — SAPSAN EXPRESS CRUISE';
-    statusBanner.style.background = 'linear-gradient(90deg, #8b0000, #d31919, #8b0000)';
-  } else {
-    statusBanner.textContent = 'SAPSAN NIGHT EXPRESS — LIVE TELEMETRY & AERODYNAMIC MONITOR';
-    statusBanner.style.background = 'linear-gradient(90deg, #8b0000, #d31919, #8b0000)';
-  }
 }
-
-function spawnPantographArc(pantoX, pantoY) {
-  // Create jagged lightning bolt between catenary wire and pantograph head
-  const wireY = roofY - 58;
-  let bolt = [{ x: pantoX + (Math.random() - 0.5) * 14, y: wireY }];
-  const segments = 5;
-  for (let i = 1; i < segments; i++) {
-    const t = i / segments;
-    bolt.push({
-      x: pantoX + (Math.random() - 0.5) * 22,
-      y: wireY + (pantoY - wireY) * t
-    });
-  }
-  bolt.push({ x: pantoX, y: pantoY });
-  lightningBolts.push({ points: bolt, life: 6 });
-
-  // Spawn glowing electric sparks blown backward by wind
-  const sparkCount = 12 + Math.floor(Math.random() * 12);
-  for (let i = 0; i < sparkCount; i++) {
-    sparks.push({
-      x: pantoX,
-      y: pantoY,
-      vx: -2 - Math.random() * 6 - (currentSpeed * 0.04),
-      vy: (Math.random() - 0.6) * 5,
-      life: 15 + Math.random() * 20,
-      maxLife: 35,
-      color: Math.random() > 0.3 ? '#38bdf8' : '#fef08a'
-    });
-  }
+div.appendChild(btn);
+container.appendChild(div);
+});
 }
-
+function renderScores() {
+document.getElementById('total-playtime').textContent = totalPlayTime.toFixed(1) + 's';
+const best = matchHistory.reduce((m, r) => Math.max(m, r.score), 0);
+document.getElementById('best-score').textContent = best;
+const tbody = document.getElementById('score-table-body');
+tbody.innerHTML = matchHistory.slice().reverse().slice(0, 8).map((r, i) => `
+${i + 1}
+${r.mode.toUpperCase()}${r.score}+${r.coins}${r.time.toFixed(1)}s`).join('') || 'Noch keine abgeschlossenen Runden.';
+}
+function updateSettings() {
+volume = document.getElementById('set-vol').value / 100;
+document.getElementById('lbl-vol').textContent = Math.round(volume * 100) + '%';
+const bright = document.getElementById('set-bright').value;
+document.getElementById('lbl-bright').textContent = bright + '%';
+document.getElementById('game-wrapper').style.filter = brightness(${bright}%);
+targetFps = parseInt(document.getElementById('set-fps').value, 10);
+}
+function toggleFullscreen() {
+if (!document.fullscreenElement) {
+document.documentElement.requestFullscreen?.();
+} else {
+document.exitFullscreen?.();
+}
+}
+// --- SIMULATION UPDATE ---
 function update(dt) {
-  if (isPaused) return;
-
-  // Smooth acceleration/deceleration
-  currentSpeed += (targetSpeed - currentSpeed) * 0.06;
-  if (Math.abs(targetSpeed - currentSpeed) < 0.1) currentSpeed = targetSpeed;
-
-  speedValText.textContent = Math.round(currentSpeed);
-  distanceTraveled += currentSpeed * 0.12;
-
-  // Trigger Person 2 loss of grip at 476 km/h
-  if (currentSpeed >= 476 && p2.state === 'standing') {
-    p2.state = 'sliding';
-    // Lift onto rear car roof edge as wind catches him
-    p2.x = rearCarX + carWidth - 8;
-    p2.y = roofY;
-  }
-
-  // Update Person 2 states
-  if (p2.state === 'sliding') {
-    // Slide slowly backward across the roof of the rear car
-    const slideSpeed = 1.45 + (currentSpeed - 476) * 0.012;
-    p2.x -= slideSpeed;
-    p2.rotation = -0.35 - Math.sin(Date.now() * 0.02) * 0.08;
-
-    // Once reaching the back edge of the rear car, fall off the side/back
-    if (p2.x <= rearCarX + 6) {
-      p2.state = 'falling';
-      p2.vx = -3.5 - (currentSpeed * 0.015);
-      p2.vy = 1.2;
-    }
-  } else if (p2.state === 'falling') {
-    p2.x += p2.vx;
-    p2.y += p2.vy;
-    p2.vy += 0.28; // Gravity
-    p2.vx -= 0.08; // Air drag pushing back
-    p2.rotation -= 0.09;
-
-    if (p2.y > 180) {
-      p2.state = 'gone';
-    }
-  }
-
-  // Smooth Camera Zoom & Tracking on Person 2 during sliding/falling
-  let targetZoom = 1.0;
-  let targetCamX = 0;
-  let targetCamY = 0;
-
-  if (p2.state === 'sliding' || p2.state === 'falling') {
-    targetZoom = 1.42;
-    // Focus smoothly toward rear car / person 2
-    targetCamX = -p2.x * 0.65;
-    targetCamY = -p2.y * 0.45;
-  }
-
-  camZoom += (targetZoom - camZoom) * 0.04;
-  camOffsetX += (targetCamX - camOffsetX) * 0.05;
-  camOffsetY += (targetCamY - camOffsetY) * 0.05;
-
-  // Pantograph Sparks Timer
-  arcTimer--;
-  if (arcTimer <= 0) {
-    const pantoX = frontCarX + 85;
-    const pantoY = roofY - 38;
-spawnPantographArc(pantoX, pantoY);
-// More frequent sparks at higher speeds
-const speedFactor = Math.max(0.25, 1 - currentSpeed / 700);
-arcTimer = Math.floor((25 + Math.random() * 45) * speedFactor);
+if (gameState === 'trailer') {
+sliderVal = 45 + Math.sin(Date.now() * 0.001) * 35;
 }
-// Update Sparks
+if (gameState !== 'playing' && gameState !== 'trailer') return;
+const targetSpd = computeSpeedFromSlider(sliderVal);
+currentSpeed += (targetSpd - currentSpeed) * 0.08;
+speedDisplay.textContent = formatSpeed(currentSpeed);
+const logSpd = currentSpeed > 1 ? Math.log10(currentSpeed) : 0;
+const visualVel = Math.min(48, 2 + logSpd * 0.72);
+distance += visualVel;
+if (gameState === 'playing') {
+sessionTime += dt;
+totalPlayTime += dt;
+score += Math.round(visualVel * 0.4);
+}
+// Pleasant audio update
+if (noiseGain && audioCtx) {
+const targetGain = currentSpeed > 2 ? Math.min(0.14, (logSpd / 66) * 0.14) * volume : 0;
+noiseGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.1);
+clatterTimer -= visualVel;
+if (clatterTimer <= 0 && currentSpeed > 5 && currentSpeed < 2500) {
+playSoftClatter();
+clatterTimer = 140;
+}
+}
+// Stickman 2 Grip loss at 476 km/h
+if (currentSpeed >= 476 && couplerGuy.state === 'standing') {
+couplerGuy.state = 'sliding';
+couplerGuy.x = -18;
+couplerGuy.y = -52;
+}
+if (couplerGuy.state === 'sliding') {
+couplerGuy.x -= 1.6;
+if (couplerGuy.x < -210) {
+couplerGuy.state = 'falling';
+couplerGuy.vx = -3;
+couplerGuy.vy = 1.5;
+}
+} else if (couplerGuy.state === 'falling') {
+couplerGuy.x += couplerGuy.vx;
+couplerGuy.y += couplerGuy.vy;
+couplerGuy.vy += 0.25;
+}
+// Player Flight Controls (Active once flying / high speed)
+const inSpace = logSpd > 3.2; // > ~1,500 km/h lifts off into orbit & galaxy
+if (gameState === 'playing') {
+const moveSpd = 6.5;
+if (inSpace) {
+if (keys['w'] || keys['arrowup']) p1.y -= moveSpd;
+if (keys['s'] || keys['arrowdown']) p1.y += moveSpd;
+p1.y = Math.max(-height * 0.42, Math.min(height * 0.35, p1.y));
+if (gameMode !== 'solo') {
+if (keys['arrowup'] && !keys['w']) p2.y -= moveSpd;
+if (keys['arrowdown'] && !keys['s']) p2.y += moveSpd;
+if (keys['i']) p2.y -= moveSpd;
+if (keys['k']) p2.y += moveSpd;
+p2.y = Math.max(-height * 0.42, Math.min(height * 0.35, p2.y));
+}
+} else {
+p1.y += (0 - p1.y) * 0.1;
+p2.y += (-70 - p2.y) * 0.1;
+}
+}
+// Black Hole Obstacles in Space
+if (inSpace && gameState === 'playing') {
+if (Math.random() < 0.022) {
+blackHoles.push({
+x: width + 80,
+y: (Math.random() - 0.5) * height * 0.72,
+r: 22 + Math.random() * 14,
+passed: false
+});
+}
+}
+for (let i = blackHoles.length - 1; i >= 0; i--) {
+const bh = blackHoles[i];
+bh.x -= visualVel * 0.65;
+// Check Dodged (+5 Coins!)
+if (!bh.passed && bh.x < width * 0.32 - 90) {
+bh.passed = true;
+if (gameState === 'playing') {
+coins += 5;
+score += 250;
+playCoinChime();
+}
+}
+// Collision Check (Train center at width * 0.32, height * 0.55 + p1.y)
+if (gameState === 'playing') {
+const tx = width * 0.32;
+const ty = height * 0.55 + p1.y - 20;
+const dist = Math.hypot(bh.x - tx, (height * 0.55 + bh.y) - ty);
+if (dist < bh.r + 18) {
+triggerGameOver();
+return;
+}
+}
+if (bh.x < -120) blackHoles.splice(i, 1);
+}
+// Pantograph Sparks
+if (Math.random() < 0.35) {
+sparks.push({
+x: 45,
+y: -78,
+vx: -3 - Math.random() * 6,
+vy: (Math.random() - 0.5) * 4,
+life: 16
+});
+}
 for (let i = sparks.length - 1; i >= 0; i--) {
-let s = sparks[i];
-s.x += s.vx;
-s.y += s.vy;
-s.vy += 0.15;
-s.life--;
-if (s.life <= 0) sparks.splice(i, 1);
+sparks[i].x += sparks[i].vx;
+sparks[i].y += sparks[i].vy;
+sparks[i].life--;
+if (sparks[i].life <= 0) sparks.splice(i, 1);
 }
-// Update Lightning Bolts
-for (let i = lightningBolts.length - 1; i >= 0; i--) {
-lightningBolts[i].life--;
-if (lightningBolts[i].life <= 0) lightningBolts.splice(i, 1);
+// Update HUD & Banner
+document.getElementById('hud-coins').textContent = coins;
+document.getElementById('hud-score').textContent = score;
+document.getElementById('hud-time').textContent = sessionTime.toFixed(1) + 's';
+const banner = document.getElementById('banner-text');
+if (logSpd >= 50) {
+banner.textContent = '🌌 ZENTRUM DER LEUCHTENDEN SPIRALGALAXIE ERREICHT!';
+} else if (logSpd >= 15) {
+banner.textContent = '🪐 INTERSTELLARER RAUM — WEICHE DEN SCHWARZEN LÖCHERN AUS (+5 COINS)!';
+} else if (logSpd > 3.2) {
+banner.textContent = '🌍 ERDORBIT VERLASSEN — KURS AUF DIE GALAXIE!';
+} else if (currentSpeed >= 476) {
+banner.textContent = '⚠️ 476+ KM/H: PERSON AUF KUPPLUNG RUTSCHT AB!';
+} else {
+banner.textContent = '🚄 SAPSAN NACHTEXPRESS — BESCHLEUNIGE FÜR DEN GALAXIE-FLUG';
 }
-updateBanner();
 }
-function drawBackground(groundY) {
-// Night Sky Gradient
-const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
-skyGrad.addColorStop(0, '#030612');
-skyGrad.addColorStop(0.6, '#0a1329');
-skyGrad.addColorStop(1, '#13203c');
-ctx.fillStyle = skyGrad;
-ctx.fillRect(0, 0, width, groundY);
-// Stars
-stars.forEach(star => {
-const twinkle = 0.7 + 0.3 * Math.sin(Date.now() * 0.003 + star.x * 50);
-ctx.fillStyle = rgba(255, 255, 255, ${star.alpha * twinkle});
+function triggerGameOver() {
+gameState = 'gameover';
+matchHistory.push({ mode: gameMode, score, coins: 0, time: sessionTime });
+document.getElementById('gameover-summary').textContent =
+Spielzeit: ${sessionTime.toFixed(1)}s | Punkte: ${score} | Aktuelle Coins: ${coins};
+openOverlay('overlay-gameover');
+}
+// --- RENDERING ---
+function drawGalaxyAndSpace(logSpd) {
+// Deep Space / Night Sky
+const bg = ctx.createLinearGradient(0, 0, 0, height);
+bg.addColorStop(0, '#02040a');
+bg.addColorStop(1, '#091126');
+ctx.fillStyle = bg;
+ctx.fillRect(0, 0, width, height);
+// Stars & Warp Streaks
+const warpFactor = Math.max(0, (logSpd - 4) / 30);
+stars.forEach(s => {
+const sx = ((s.x * width - distance * (0.2 + warpFactor * 2)) % width + width) % width;
+const sy = s.y * height;
+ctx.strokeStyle = hsla(${s.hue}, 90%, 75%, 0.85);
+ctx.lineWidth = s.r;
 ctx.beginPath();
-ctx.arc(star.x * width, star.y * groundY, star.size, 0, Math.PI * 2);
-ctx.fill();
+ctx.moveTo(sx, sy);
+ctx.lineTo(sx + 2 + warpFactor * 65, sy);
+ctx.stroke();
 });
-// Crescent Moon
+// Curvature of Earth when lifting off (logSpd 3 to 18)
+if (logSpd > 3 && logSpd < 22) {
+const earthY = height + 360 - Math.min(260, (logSpd - 3) * 45) + (logSpd > 10 ? (logSpd - 10) * 60 : 0);
 ctx.save();
-ctx.fillStyle = '#fef9c3';
-ctx.shadowColor = '#fef08a';
-ctx.shadowBlur = 20;
 ctx.beginPath();
-ctx.arc(width * 0.82, groundY * 0.22, 26, 0, Math.PI * 2);
+ctx.arc(width * 0.5, earthY, 460, 0, Math.PI * 2);
+ctx.fillStyle = '#0c4a6e';
 ctx.fill();
-ctx.fillStyle = '#070d1f';
-ctx.shadowBlur = 0;
-ctx.beginPath();
-ctx.arc(width * 0.82 - 9, groundY * 0.22 - 5, 23, 0, Math.PI * 2);
-ctx.fill();
+ctx.strokeStyle = '#38bdf8';
+ctx.lineWidth = 6;
+ctx.stroke();
 ctx.restore();
-// Distant Parallax Mountains
-ctx.fillStyle = '#080e1e';
-const totalMountainSpan = 2600;
-mountains.forEach(m => {
-let mx = ((m.x - distanceTraveled * 0.08) % totalMountainSpan);
-if (mx < -m.w) mx += totalMountainSpan;
+}
+// Spectacular Glowing Spiral Galaxy (replaces Big Bang at high cosmic speed!)
+if (logSpd >= 18) {
+const galAlpha = Math.min(1, (logSpd - 18) / 15);
+const gx = width * 0.72;
+const gy = height * 0.46;
+const rot = Date.now() * 0.0005;
+ctx.save();
+ctx.translate(gx, gy);
+ctx.rotate(rot);
+ctx.globalAlpha = galAlpha;
+// Glowing Galactic Core
+const coreGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 170);
+coreGrad.addColorStop(0, '#ffffff');
+coreGrad.addColorStop(0.2, '#f0abfc');
+coreGrad.addColorStop(0.5, '#38bdf8');
+coreGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+ctx.fillStyle = coreGrad;
 ctx.beginPath();
-ctx.moveTo(mx, groundY);
-ctx.lineTo(mx + m.w * 0.5, groundY - m.h);
-ctx.lineTo(mx + m.w, groundY);
-ctx.closePath();
+ctx.arc(0, 0, 170, 0, Math.PI * 2);
 ctx.fill();
-});
-}
-function drawCatenaryAndPoles(groundY) {
-const poleSpacing = 380;
-const wireY = groundY - wheelRadius - carHeight - 58;
-const offset = distanceTraveled % poleSpacing;
-// Overhead Contact Wire
-ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
-ctx.lineWidth = 1.5;
+// Spiral Arms
+for (let arm = 0; arm < 4; arm++) {
+ctx.rotate(Math.PI / 2);
+ctx.strokeStyle = arm % 2 === 0 ? 'rgba(232, 121, 249, 0.55)' : 'rgba(56, 189, 248, 0.55)';
+ctx.lineWidth = 6;
 ctx.beginPath();
-ctx.moveTo(0, wireY);
-ctx.lineTo(width, wireY);
-ctx.stroke();
-// Messenger Wire (upper catenary curve)
-ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-ctx.beginPath();
-for (let x = -poleSpacing; x < width + poleSpacing; x += poleSpacing) {
-const px = x - offset;
-ctx.moveTo(px, wireY - 24);
-ctx.quadraticCurveTo(px + poleSpacing / 2, wireY - 4, px + poleSpacing, wireY - 24);
+for (let t = 0; t < 28; t++) {
+const angle = t * 0.22;
+const rad = t * 6.2;
+const px = Math.cos(angle) * rad;
+const py = Math.sin(angle) * rad * 0.65;
+if (t === 0) ctx.moveTo(px, py);
+else ctx.lineTo(px, py);
 }
 ctx.stroke();
-// Support Poles
-for (let x = -poleSpacing; x < width + poleSpacing; x += poleSpacing) {
-const px = x - offset;
-ctx.fillStyle = '#1e293b';
-ctx.fillRect(px - 3, wireY - 32, 6, groundY - (wireY - 32));
-// Cantilever arm
-ctx.strokeStyle = '#334155';
-ctx.lineWidth = 2.5;
-ctx.beginPath();
-ctx.moveTo(px, wireY - 24);
-ctx.lineTo(px + 25, wireY);
-ctx.moveTo(px, wireY - 8);
-ctx.lineTo(px + 25, wireY);
-ctx.stroke();
+}
+ctx.restore();
 }
 }
-function drawTracks(groundY) {
-// Embankment
-ctx.fillStyle = '#090d16';
+function drawGroundTracks(logSpd) {
+if (logSpd > 3.5) return; // Lifted off into space!
+const groundY = height * 0.62;
+ctx.fillStyle = '#0f172a';
 ctx.fillRect(0, groundY, width, height - groundY);
-// Gravel Ballast
-ctx.fillStyle = '#1e2533';
-ctx.fillRect(0, groundY, width, 14);
-// Sleepers (Ties)
-const sleeperSpacing = 28;
-const offset = distanceTraveled % sleeperSpacing;
-ctx.fillStyle = '#2d3748';
-for (let x = -sleeperSpacing; x < width + sleeperSpacing; x += sleeperSpacing) {
-ctx.fillRect(x - offset, groundY + 2, 14, 7);
-}
-// Steel Rail
 ctx.fillStyle = '#94a3b8';
-ctx.fillRect(0, groundY - 2, width, 4);
-ctx.fillStyle = '#e2e8f0';
-ctx.fillRect(0, groundY - 2, width, 1.5);
-}
-function drawBogie(x, y) {
-// Bogie frame
-ctx.fillStyle = '#1e293b';
-ctx.fillRect(x - 36, y - 16, 72, 10);
-// Two wheels
-[-22, 22].forEach(wx => {
+ctx.fillRect(0, groundY - 2, width, 3);
+const spacing = 30;
+const off = distance % spacing;
 ctx.fillStyle = '#334155';
-ctx.beginPath();
-ctx.arc(x + wx, y - wheelRadius, wheelRadius, 0, Math.PI * 2);
-ctx.fill();
-ctx.strokeStyle = '#94a3b8';
-ctx.lineWidth = 2;
-ctx.stroke();
-// Spinning hubcap spokes
-const angle = (distanceTraveled / wheelRadius);
-ctx.strokeStyle = '#cbd5e1';
-ctx.lineWidth = 1.5;
-ctx.beginPath();
-ctx.moveTo(x + wx + Math.cos(angle) * 8, y - wheelRadius + Math.sin(angle) * 8);
-ctx.lineTo(x + wx - Math.cos(angle) * 8, y - wheelRadius - Math.sin(angle) * 8);
-ctx.stroke();
-});
+for (let x = -spacing; x < width + spacing; x += spacing) {
+ctx.fillRect(x - off, groundY + 1, 14, 6);
 }
-function drawCoupler() {
-// Realistic Scharfenberg-style high-speed tightlock coupler + rubber gangway bellows
-const leftEdge = rearCarX + carWidth; // -13
-const rightEdge = frontCarX;          // +13
-// Upper recessed dark gangway corridor
-ctx.fillStyle = '#0f172a';
-ctx.fillRect(leftEdge - 2, -carHeight + 8, gapWidth + 4, carHeight - 24);
-// Accordion rubber bellows folds
-ctx.strokeStyle = '#334155';
-ctx.lineWidth = 2;
-for (let x = leftEdge + 3; x < rightEdge; x += 5) {
-ctx.beginPath();
-ctx.moveTo(x, -carHeight + 10);
-ctx.lineTo(x, -16);
-ctx.stroke();
 }
-// Heavy steel drawbar & coupler head at chassis level (y = -14)
-ctx.fillStyle = '#475569';
-ctx.fillRect(leftEdge - 4, -17, gapWidth + 8, 7);
-// Central locking knuckle & air brake hoses
-ctx.fillStyle = '#94a3b8';
-ctx.beginPath();
-ctx.roundRect(-7, -19, 14, 11, 2);
-ctx.fill();
-// Hanging brake cables below coupler
-ctx.strokeStyle = '#1e293b';
-ctx.lineWidth = 2.5;
-ctx.beginPath();
-ctx.moveTo(leftEdge + 2, -10);
-ctx.quadraticCurveTo(0, -1, rightEdge - 2, -10);
-ctx.stroke();
-}
-function drawSapsanCar(x, isFrontCar) {
-ctx.save();
-ctx.translate(x, 0);
-// Underbody equipment skirt
-ctx.fillStyle = '#1e293b';
-ctx.fillRect(isFrontCar ? 15 : 35, -14, carWidth - 65, 10);
-// Bogies
-drawBogie(65, 0);
-drawBogie(carWidth - 75, 0);
-// Main Car Body Path (Aerodynamic nose on front car, streamlined rear on rear car)
-ctx.beginPath();
-if (isFrontCar) {
-ctx.moveTo(0, -10);
-ctx.lineTo(0, -carHeight);
-ctx.lineTo(carWidth - 85, -carHeight);
-// Sleek Sapsan aerodynamic nose curve
-ctx.bezierCurveTo(carWidth - 35, -carHeight, carWidth - 10, -32, carWidth, -14);
-ctx.lineTo(carWidth - 8, -10);
-} else {
-ctx.moveTo(8, -10);
-ctx.lineTo(0, -14);
-// Sleek tail curve
-ctx.bezierCurveTo(10, -32, 35, -carHeight, 85, -carHeight);
-ctx.lineTo(carWidth, -carHeight);
-ctx.lineTo(carWidth, -10);
-}
-ctx.closePath();
-// Clip to body for clean Sapsan livery stripes
-ctx.save();
-ctx.clip();
-// Base White Livery
-ctx.fillStyle = '#f1f5f9';
-ctx.fillRect(0, -carHeight, carWidth, carHeight);
-// Roof Dark Grey Fairing
-ctx.fillStyle = '#334155';
-ctx.fillRect(0, -carHeight, carWidth, 9);
-// Iconic Sapsan Red Accent Stripe
-ctx.fillStyle = '#dc2626';
-ctx.fillRect(0, -35, carWidth, 5);
-// Iconic Sapsan Blue Lower Band
-ctx.fillStyle = '#1d4ed8';
-ctx.fillRect(0, -30, carWidth, 16);
-// Dark Grey Lower Skirt
-ctx.fillStyle = '#1e293b';
-ctx.fillRect(0, -14, carWidth, 6);
-// Passenger Windows (warm interior night glow)
-const winStart = isFrontCar ? 32 : 95;
-const winEnd = isFrontCar ? carWidth - 105 : carWidth - 32;
-// Continuous black window band
-ctx.fillStyle = '#0f172a';
-ctx.fillRect(winStart - 6, -54, winEnd - winStart + 12, 16);
-for (let wx = winStart; wx < winEnd; wx += 36) {
-ctx.fillStyle = '#fef08a';
-ctx.beginPath();
-ctx.roundRect(wx, -52, 24, 12, 3);
-ctx.fill();
-}
-// Doors
-const doorPositions = isFrontCar ? [16, carWidth - 100] : [80, carWidth - 26];
-doorPositions.forEach(dx => {
-ctx.strokeStyle = '#94a3b8';
-ctx.lineWidth = 1.5;
-ctx.strokeRect(dx, -58, 16, 44);
-ctx.fillStyle = '#fde047';
-ctx.fillRect(dx + 4, -52, 8, 12);
-});
-// Cockpit Windshield & Headlight (Front Car)
-if (isFrontCar) {
-ctx.fillStyle = '#090d16';
-ctx.beginPath();
-ctx.moveTo(carWidth - 72, -55);
-ctx.lineTo(carWidth - 42, -55);
-ctx.lineTo(carWidth - 16, -34);
-ctx.lineTo(carWidth - 52, -34);
-ctx.closePath();
-ctx.fill();
-// Bright LED Headlight
-ctx.fillStyle = '#ffffff';
-ctx.beginPath();
-ctx.arc(carWidth - 8, -20, 4, 0, Math.PI * 2);
-ctx.fill();
-} else {
-// Red Tail Light (Rear Car)
-ctx.fillStyle = '#ef4444';
-ctx.beginPath();
-ctx.arc(8, -20, 4, 0, Math.PI * 2);
-ctx.fill();
-}
-ctx.restore(); // End body clip
-// Headlight Beam Cone into the night
-if (isFrontCar) {
-const beamGrad = ctx.createLinearGradient(carWidth - 6, -20, carWidth + 360, -10);
-beamGrad.addColorStop(0, 'rgba(255, 255, 230, 0.55)');
-beamGrad.addColorStop(1, 'rgba(255, 255, 230, 0)');
-ctx.fillStyle = beamGrad;
-ctx.beginPath();
-ctx.moveTo(carWidth - 6, -22);
-ctx.lineTo(carWidth + 360, -75);
-ctx.lineTo(carWidth + 360, 25);
-ctx.lineTo(carWidth - 6, -18);
-ctx.closePath();
-ctx.fill();
-}
-// Pantograph on Front Car Roof
-if (isFrontCar) {
-const px = 85;
-const py = -carHeight;
-ctx.strokeStyle = '#cbd5e1';
-ctx.lineWidth = 2.5;
-ctx.beginPath();
-// Base insulator
-ctx.moveTo(px - 12, py);
-ctx.lineTo(px + 12, py);
-// Lower arm
-ctx.moveTo(px - 6, py);
-ctx.lineTo(px - 20, py - 19);
-// Upper arm
-ctx.lineTo(px, py - 38);
-ctx.stroke();
-// Collector shoe touching catenary
-ctx.strokeStyle = '#f8fafc';
-ctx.lineWidth = 3;
-ctx.beginPath();
-ctx.moveTo(px - 14, py - 38);
-ctx.lineTo(px + 14, py - 38);
-ctx.stroke();
-}
-ctx.restore();
-}
-function drawStickmanFlatOnRoof(x, y) {
-// Stickman 1 lying flat face-down/stomach on front car roof
+function drawTrain(x, y, skin, showStickmen) {
 ctx.save();
 ctx.translate(x, y);
-const windJitter = currentSpeed > 200 ? Math.sin(Date.now() * 0.05) * (currentSpeed / 600) * 1.5 : 0;
-ctx.strokeStyle = '#38bdf8';
+// Rear Car & Front Car
+[-210, 12].forEach((cx, idx) => {
+const isFront = idx === 1;
+const w = 195, h = 52;
+ctx.fillStyle = skin.body;
+ctx.beginPath();
+if (isFront) {
+ctx.roundRect(cx, -h, w, h, [4, 28, 4, 4]);
+} else {
+ctx.roundRect(cx, -h, w, h, [28, 4, 4, 4]);
+}
+ctx.fill();
+// Livery Stripes
+ctx.fillStyle = skin.stripe;
+ctx.fillRect(cx + 4, -26, w - 8, 5);
+ctx.fillStyle = skin.band;
+ctx.fillRect(cx + 4, -21, w - 8, 12);
+// Windows
+ctx.fillStyle = '#fef08a';
+for (let wx = cx + 22; wx < cx + w - 28; wx += 26) {
+ctx.fillRect(wx, -42, 16, 9);
+}
+});
+// Realistic Coupler in Between
+ctx.fillStyle = '#475569';
+ctx.fillRect(-15, -18, 27, 8);
+ctx.fillStyle = '#94a3b8';
+ctx.fillRect(-6, -20, 12, 12);
+// Pantograph + Sparks
+ctx.strokeStyle = '#cbd5e1';
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(45, -52);
+ctx.lineTo(32, -66);
+ctx.lineTo(48, -78);
+ctx.stroke();
+sparks.forEach(sp => {
 ctx.fillStyle = '#38bdf8';
-ctx.lineWidth = 2.6;
-ctx.lineCap = 'round';
-// Head (facing forward/right)
 ctx.beginPath();
-ctx.arc(18, -5, 4.5, 0, Math.PI * 2);
+ctx.arc(sp.x, sp.y, 2, 0, Math.PI * 2);
 ctx.fill();
-// Torso flat against roof
-ctx.beginPath();
-ctx.moveTo(13, -3);
-ctx.lineTo(-8, -3 + windJitter * 0.4);
-ctx.stroke();
-// Arms gripping roof edge forward
-ctx.beginPath();
-ctx.moveTo(11, -3);
-ctx.lineTo(24, -2);
-ctx.stroke();
-// Legs trailing flat behind, fluttering slightly at high speed
-ctx.beginPath();
-ctx.moveTo(-8, -3);
-ctx.lineTo(-24, -3 + windJitter);
-ctx.moveTo(-8, -3);
-ctx.lineTo(-22, -5 - windJitter);
-ctx.stroke();
-ctx.restore();
-}
-function drawStickman2() {
-if (p2.state === 'gone') return;
-ctx.save();
-ctx.translate(p2.x, p2.y);
-// Wind lean increases with speed while standing
-let lean = 0;
-if (p2.state === 'standing') {
-lean = -(currentSpeed / 476) * 0.42;
-} else {
-lean = p2.rotation;
-}
-ctx.rotate(lean);
-ctx.strokeStyle = '#facc15';
-ctx.fillStyle = '#facc15';
-ctx.lineWidth = 2.6;
-ctx.lineCap = 'round';
-if (p2.state === 'standing') {
-// Standing upright on coupler
-// Legs
-ctx.beginPath();
-ctx.moveTo(0, -14);
-ctx.lineTo(-5, 0);
-ctx.moveTo(0, -14);
-ctx.lineTo(5, 0);
-ctx.stroke();
-// Torso
-ctx.beginPath();
-ctx.moveTo(0, -14);
-ctx.lineTo(0, -28);
-ctx.stroke();
-// Head
-ctx.beginPath();
-ctx.arc(0, -34, 4.8, 0, Math.PI * 2);
-ctx.fill();
-// Arms holding onto car grab-handles
-ctx.beginPath();
-ctx.moveTo(0, -25);
-ctx.lineTo(10, -21);
-ctx.moveTo(0, -25);
-ctx.lineTo(-10, -21);
-ctx.stroke();
-} else {
-// Sliding backward across rear roof / flailing while falling
-const flail = Math.sin(Date.now() * 0.03) * 5;
-// Torso
-ctx.beginPath();
-ctx.moveTo(0, -6);
-ctx.lineTo(-16, -8);
-ctx.stroke();
-// Head
-ctx.beginPath();
-ctx.arc(5, -7, 4.8, 0, Math.PI * 2);
-ctx.fill();
-// Arms scrambling for grip
-ctx.beginPath();
-ctx.moveTo(-2, -7);
-ctx.lineTo(10, -13 + flail * 0.5);
-ctx.moveTo(-2, -7);
-ctx.lineTo(8, -2 - flail * 0.5);
-ctx.stroke();
-// Legs kicking
-ctx.beginPath();
-ctx.moveTo(-16, -8);
-ctx.lineTo(-28, -13 + flail);
-ctx.moveTo(-16, -8);
-ctx.lineTo(-27, -3 - flail);
-ctx.stroke();
-}
-ctx.restore();
-}
-function drawElectricEffects() {
-// Lightning Bolts
-lightningBolts.forEach(bolt => {
-ctx.save();
-ctx.strokeStyle = '#e0f2fe';
-ctx.shadowColor = '#38bdf8';
-ctx.shadowBlur = 15;
+});
+if (showStickmen) {
+// Stickman 1 lying flat on front roof
+ctx.strokeStyle = '#38bdf8';
 ctx.lineWidth = 2.5;
 ctx.beginPath();
-bolt.points.forEach((pt, idx) => {
-if (idx === 0) ctx.moveTo(pt.x, pt.y);
-else ctx.lineTo(pt.x, pt.y);
-});
+ctx.moveTo(85, -55);
+ctx.lineTo(118, -55);
 ctx.stroke();
-ctx.restore();
-});
-// Flying Sparks
-sparks.forEach(s => {
-ctx.save();
-ctx.fillStyle = s.color;
-ctx.shadowColor = s.color;
-ctx.shadowBlur = 8;
-ctx.globalAlpha = s.life / s.maxLife;
 ctx.beginPath();
-ctx.arc(s.x, s.y, 2, 0, Math.PI * 2);
+ctx.arc(123, -56, 4, 0, Math.PI * 2);
+ctx.fillStyle = '#38bdf8';
 ctx.fill();
+// Stickman 2 on coupler / sliding
+ctx.strokeStyle = '#facc15';
+ctx.fillStyle = '#facc15';
+ctx.beginPath();
+ctx.arc(couplerGuy.x, couplerGuy.y - 22, 4, 0, Math.PI * 2);
+ctx.fill();
+ctx.beginPath();
+ctx.moveTo(couplerGuy.x, couplerGuy.y - 18);
+ctx.lineTo(couplerGuy.x, couplerGuy.y - 4);
+ctx.stroke();
+}
+ctx.restore();
+}
+function drawBlackHoles() {
+blackHoles.forEach(bh => {
+const by = height * 0.55 + bh.y;
+ctx.save();
+ctx.translate(bh.x, by);
+// Accretion Disk Glow
+const grad = ctx.createRadialGradient(0, 0, bh.r * 0.5, 0, 0, bh.r * 1.9);
+grad.addColorStop(0, '#000000');
+grad.addColorStop(0.55, '#f97316');
+grad.addColorStop(0.8, '#a855f7');
+grad.addColorStop(1, 'rgba(0,0,0,0)');
+ctx.fillStyle = grad;
+ctx.beginPath();
+ctx.arc(0, 0, bh.r * 1.9, 0, Math.PI * 2);
+ctx.fill();
+// Event Horizon Core
+ctx.fillStyle = '#000000';
+ctx.beginPath();
+ctx.arc(0, 0, bh.r * 0.75, 0, Math.PI * 2);
+ctx.fill();
+ctx.strokeStyle = '#fde047';
+ctx.lineWidth = 2;
+ctx.stroke();
 ctx.restore();
 });
 }
 function draw() {
-ctx.clearRect(0, 0, width, height);
-const groundY = height * 0.78;
-ctx.save();
-// Apply smooth camera zoom centered around the train action
-const focusCenterX = width * 0.5;
-const focusCenterY = groundY - 45;
-ctx.translate(focusCenterX + camOffsetX, focusCenterY + camOffsetY);
-ctx.scale(camZoom, camZoom);
-ctx.translate(-focusCenterX, -focusCenterY);
-// 1. Night Sky & Parallax Mountains
-drawBackground(groundY);
-// 2. Overhead Catenary & Poles
-drawCatenaryAndPoles(groundY);
-// 3. Railway Tracks
-drawTracks(groundY);
-// 4. Train Assembly (Origin at rail top, center of coupler)
-ctx.save();
-ctx.translate(width * 0.5, groundY - 2);
-// Coupler between cars
-drawCoupler();
-// Rear Car & Front Car
-drawSapsanCar(rearCarX, false);
-drawSapsanCar(frontCarX, true);
-// Stickman 1: Lying flat on the roof of the front car
-drawStickmanFlatOnRoof(frontCarX + 185, roofY);
-// Stickman 2: Standing on coupler -> sliding on rear car -> falling
-drawStickman2();
-// Pantograph Lightning & Sparks
-drawElectricEffects();
-ctx.restore(); // End Train Assembly
-ctx.restore(); // End Camera Transform
+const logSpd = currentSpeed > 1 ? Math.log10(currentSpeed) : 0;
+drawGalaxyAndSpace(logSpd);
+drawGroundTracks(logSpd);
+drawBlackHoles();
+const baseTrainY = logSpd > 3.5 ? height * 0.55 + p1.y : height * 0.62 - 4;
+drawTrain(width * 0.32, baseTrainY, equippedSkin, true);
+// Second Player Train in Coop / Versus
+if (gameMode !== 'solo' && gameState === 'playing') {
+const p2Y = logSpd > 3.5 ? height * 0.55 + p2.y : height * 0.62 - 75;
+drawTrain(width * 0.32, p2Y, skins[2], false);
 }
-function loop() {
-update();
-draw();
+}
+// --- MAIN LOOP WITH FPS LIMITER ---
+let frameCount = 0;
+let fpsTimer = performance.now();
+function loop(now) {
 requestAnimationFrame(loop);
+const interval = 1000 / targetFps;
+const elapsed = now - lastFrameTime;
+if (elapsed < interval) return;
+lastFrameTime = now - (elapsed % interval);
+frameCount++;
+if (now - fpsTimer >= 1000) {
+fpsCounter = frameCount;
+document.getElementById('hud-fps').textContent = fpsCounter + ' FPS';
+frameCount = 0;
+fpsTimer = now;
 }
-loop();
+update(Math.min(0.05, elapsed / 1000));
+draw();
+}
+renderShop();
+requestAnimationFrame(loop);
