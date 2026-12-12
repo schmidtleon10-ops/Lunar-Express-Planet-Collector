@@ -270,6 +270,49 @@ window.addEventListener('DOMContentLoaded', () => {
         if (km) { mouseActive = false; p1.targetY = p1.y; } else if (mouseActive) p1.y += (p1.targetY - p1.y) * 0.18;
         p1.y = Math.max(-height * 0.42, Math.min(height * 0.35, p1.y));
         if (gameMode !== 'solo') { if (keys['arrowup']) p2.y -= 7; if (keys['arrowdown']) p2.y += 7; }
+           if (Math.random() < 0.022) blackHoles.push({ x: width + 80, y: (Math.random() - 0.5) * height * 0.7, r: 26, passed: false });
+      }
+      for (let i = blackHoles.length - 1; i >= 0; i--) {
+        const bh = blackHoles[i]; bh.x -= vel * 0.65;
+        if (!bh.passed && bh.x < width * 0.32 - 90) { bh.passed = true; if (gameState === 'playing') { coins += 5; score += 250; } }
+        if (gameState === 'playing' && Math.hypot(bh.x - width * 0.32, (height * 0.55 + bh.y) - (height * 0.55 + p1.y - 20)) < bh.r + 18) {
+          gameState = 'gameover'; matchHistory.push({ mode: gameMode, score, time: sessionTime });
+          document.getElementById('gameover-summary').textContent = `Punkte: ${score} | Zeit: ${sessionTime.toFixed(1)}s`;
+          openOverlay('overlay-gameover');
+        }
+        if (bh.x < -100) blackHoles.splice(i, 1);
+      }
+      document.getElementById('hud-coins').textContent = coins;
+      document.getElementById('hud-score').textContent = score;
+      document.getElementById('hud-time').textContent = sessionTime.toFixed(1) + 's';
+    }
+
+    const logSpd = currentSpeed > 1 ? Math.log10(currentSpeed) : 0;
+    ctx.fillStyle = '#040814'; ctx.fillRect(0, 0, width, height);
+    stars.forEach(s => {
+      const sx = ((s.x * width - distance * 0.4) % width + width) % width;
+      ctx.fillStyle = `hsla(${s.hue},90%,75%,0.8)`; ctx.fillRect(sx, s.y * height, 2 + Math.max(0, logSpd - 4), s.r);
+    });
+    if (logSpd >= 18) {
+      const g = ctx.createRadialGradient(width * 0.72, height * 0.46, 5, width * 0.72, height * 0.46, 150);
+      g.addColorStop(0, '#fff'); g.addColorStop(0.3, '#e879f9'); g.addColorStop(0.6, '#38bdf8'); g.addColorStop(1, 'transparent');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(width * 0.72, height * 0.46, 150, 0, Math.PI * 2); ctx.fill();
+    }
+    if (logSpd <= 3.0) { ctx.fillStyle = '#94a3b8'; ctx.fillRect(0, height * 0.62, width, 3); }
+    blackHoles.forEach(bh => {
+      ctx.fillStyle = '#000'; ctx.strokeStyle = '#f97316'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(bh.x, height * 0.55 + bh.y, bh.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+    const ty = logSpd > 3.0 ? height * 0.55 + p1.y : height * 0.62 - 4;
+    ctx.save(); ctx.translate(width * 0.32, ty);
+    [-190, 12].forEach(cx => {
+      ctx.fillStyle = equippedSkin.body; ctx.fillRect(cx, -45, 175, 45);
+      ctx.fillStyle = equippedSkin.stripe; ctx.fillRect(cx, -22, 175, 5);
+      ctx.fillStyle = equippedSkin.band; ctx.fillRect(cx, -17, 175, 12);
+    });
+    ctx.fillStyle = '#64748b'; ctx.fillRect(-15, -16, 27, 8);
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(85, -49, 30, 4);
+    ctx.fillStyle = '#facc15'; ctx.fillRect(couplerGuy.x - 2, couplerGuy.y - 24, 5, 22);
     ctx.restore();
   }
   renderShop();
