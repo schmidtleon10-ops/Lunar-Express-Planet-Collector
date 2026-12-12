@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sapsan High-Speed Train Simulation</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+  body {
+    background-color: #050811;
+    color: #fff;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  #status-banner {
+    background: linear-gradient(90deg, #8b0000, #d31919, #8b0000);
+    color: #ffffff;
+    text-align: center;
+    padding: 12px 20px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    box-shadow: 0 4px 15px rgba(211, 25, 25, 0.5);
+    z-index: 10;
+    border-bottom: 2px solid #ff4d4d;
+    transition: background 0.3s ease;
+  }
+  #canvas-container {
+    flex: 1;
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #controls {
+    background: rgba(12, 18, 32, 0.95);
+    border-top: 1px solid #263554;
+    padding: 16px 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+    z-index: 10;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.6);
+  }
+  .speed-control {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex: 1;
+  }
+  .speed-display {
+    min-width: 135px;
+    font-size: 22px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #38bdf8;
+    text-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+  }
+  .speed-display span {
+    font-size: 13px;
+    color: #94a3b8;
+    font-weight: 600;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 8px;
+    background: #1e293b;
+    border-radius: 5px;
+    outline: none;
+    border: 1px solid #334155;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #e11d48;
+    cursor: pointer;
+    border: 2px solid #fff;
+    box-shadow: 0 0 12px rgba(225, 29, 72, 0.8);
+    transition: transform 0.1s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+  }
+  .btn-group {
+    display: flex;
+    gap: 12px;
+  }
+  button {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 6px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: all 0.15s ease;
+  }
+  button:hover {
+    background: #334155;
+    border-color: #94a3b8;
+  }
+  button#btn-pause.active {
+    background: #d97706;
+    border-color: #fbbf24;
+    color: #fff;
+  }
+  button#btn-reset {
+    background: #991b1b;
+    border-color: #ef4444;
+  }
+  button#btn-reset:hover {
+    background: #b91c1c;
+  }
+</style>
+</head>
+<body>
+
+  <div id="status-banner">SYSTEM READY — NORMAL OPERATION</div>
+
+  <div id="canvas-container">
+    <canvas id="simCanvas"></canvas>
+  </div>
+
+  <div id="controls">
+    <div class="speed-control">
+      <div class="speed-display"><span id="speed-val" style="font-size:24px;color:#fff;">0</span> <span>KM/H</span></div>
+      <input type="range" id="speed-slider" min="0" max="600" value="0" step="1">
+    </div>
+    <div class="btn-group">
+      <button id="btn-pause">Pause</button>
+      <button id="btn-reset">Reset</button>
+    </div>
+  </div>
+
+<script>
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+const slider = document.getElementById('speed-slider');
+const speedValText = document.getElementById('speed-val');
+const statusBanner = document.getElementById('status-banner');
+const btnPause = document.getElementById('btn-pause');
+const btnReset = document.getElementById('btn-reset');
+
+let width, height;
+function resize() {
+  width = canvas.width = canvas.parentElement.clientWidth;
+  height = canvas.height = canvas.parentElement.clientHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Simulation State
+let targetSpeed = 0;
+let currentSpeed = 0;
+let isPaused = false;
+let distanceTraveled = 0;
+
+// Camera State
+let camZoom = 1.0;
+let camOffsetX = 0;
+let camOffsetY = 0;
+
+// Environment Data
+const stars = Array.from({ length: 120 }, () => ({
+  x: Math.random(),
+  y: Math.random() * 0.65,
+  size: Math.random() * 1.8 + 0.4,
+  alpha: Math.random() * 0.8 + 0.2
+}));
+
+const mountains = [
+  { x: 0, w: 500, h: 180 },
+  { x: 400, w: 650, h: 240 },
+  { x: 950, w: 550, h: 160 },
+  { x: 1400, w: 700, h: 260 },
+  { x: 2000, w: 600, h: 190 }
+];
+
+// Pantograph Sparks & Lightning
+let sparks = [];
+let lightningBolts = [];
+let arcTimer = 0;
+
+// Train Geometry Constants (Local space relative to train center)
+// Train faces RIGHT (+X)
+const carWidth = 420;
+const carHeight = 68;
+const gapWidth = 26;
+const frontCarX = gapWidth / 2;         // +13 to +433
+const rearCarX = -gapWidth / 2 - carWidth; // -433 to -13
+const roofY = -carHeight;               // -68
+const wheelRadius = 14;
+
+// Stickman 2 (Coupler -> Roof -> Fall)
+const p2Initial = {
+  x: 0,
+  y: -14, // Standing on coupler
+  state: 'standing', // 'standing' | 'sliding' | 'falling' | 'gone'
+  vx: 0,
+  vy: 0,
+  rotation: 0,
+  slideProgress: 0
+};
+let p2 = { ...p2Initial };
+
+// Event Listeners
+slider.addEventListener('input', (e) => {
+  targetSpeed = parseFloat(e.target.value);
+});
+
+btnPause.addEventListener('click', () => {
+  isPaused = !isPaused;
+  btnPause.textContent = isPaused ? 'Resume' : 'Pause';
+  btnPause.classList.toggle('active', isPaused);
+});
+
+btnReset.addEventListener('click', () => {
+  targetSpeed = 0;
+  currentSpeed = 0;
+  slider.value = 0;
+  isPaused = false;
+  btnPause.textContent = 'Pause';
+  btnPause.classList.remove('active');
+  p2 = { ...p2Initial };
+  sparks = [];
+  lightningBolts = [];
+  camZoom = 1.0;
+  camOffsetX = 0;
+  camOffsetY = 0;
+  updateBanner();
+});
+
+function updateBanner() {
+  if (p2.state === 'sliding') {
+    statusBanner.textContent = 'CRITICAL WARNING: 476+ KM/H — PASSENGER ON COUPLER LOST GRIP!';
+    statusBanner.style.background = 'linear-gradient(90deg, #991b1b, #ef4444, #991b1b)';
+  } else if (p2.state === 'falling' || p2.state === 'gone') {
+    statusBanner.textContent = 'EMERGENCY ALERT: PASSENGER FALLEN FROM TRAIN AT HIGH SPEED!';
+    statusBanner.style.background = 'linear-gradient(90deg, #7f1d1d, #dc2626, #7f1d1d)';
+  } else if (currentSpeed >= 400) {
+    statusBanner.textContent = 'DANGER: EXTREME AERODYNAMIC DRAG — APPROACHING CRITICAL THRESHOLD';
+    statusBanner.style.background = 'linear-gradient(90deg, #9a3412, #ea580c, #9a3412)';
+  } else if (currentSpeed > 250) {
+    statusBanner.textContent = 'HIGH-SPEED OPERATION — SAPSAN EXPRESS CRUISE';
+    statusBanner.style.background = 'linear-gradient(90deg, #8b0000, #d31919, #8b0000)';
+  } else {
+    statusBanner.textContent = 'SAPSAN NIGHT EXPRESS — LIVE TELEMETRY & AERODYNAMIC MONITOR';
+    statusBanner.style.background = 'linear-gradient(90deg, #8b0000, #d31919, #8b0000)';
+  }
+}
+
+function spawnPantographArc(pantoX, pantoY) {
+  // Create jagged lightning bolt between catenary wire and pantograph head
+  const wireY = roofY - 58;
+  let bolt = [{ x: pantoX + (Math.random() - 0.5) * 14, y: wireY }];
+  const segments = 5;
+  for (let i = 1; i < segments; i++) {
+    const t = i / segments;
+    bolt.push({
+      x: pantoX + (Math.random() - 0.5) * 22,
+      y: wireY + (pantoY - wireY) * t
+    });
+  }
+  bolt.push({ x: pantoX, y: pantoY });
+  lightningBolts.push({ points: bolt, life: 6 });
+
+  // Spawn glowing electric sparks blown backward by wind
+  const sparkCount = 12 + Math.floor(Math.random() * 12);
+  for (let i = 0; i < sparkCount; i++) {
+    sparks.push({
+      x: pantoX,
+      y: pantoY,
+      vx: -2 - Math.random() * 6 - (currentSpeed * 0.04),
+      vy: (Math.random() - 0.6) * 5,
+      life: 15 + Math.random() * 20,
+      maxLife: 35,
+      color: Math.random() > 0.3 ? '#38bdf8' : '#fef08a'
+    });
+  }
+}
+
+function update(dt) {
+  if (isPaused) return;
+
+  // Smooth acceleration/deceleration
+  currentSpeed += (targetSpeed - currentSpeed) * 0.06;
+  if (Math.abs(targetSpeed - currentSpeed) < 0.1) currentSpeed = targetSpeed;
+
+  speedValText.textContent = Math.round(currentSpeed);
+  distanceTraveled += currentSpeed * 0.12;
+
+  // Trigger Person 2 loss of grip at 476 km/h
+  if (currentSpeed >= 476 && p2.state === 'standing') {
+    p2.state = 'sliding';
+    // Lift onto rear car roof edge as wind catches him
+    p2.x = rearCarX + carWidth - 8;
+    p2.y = roofY;
+  }
+
+  // Update Person 2 states
+  if (p2.state === 'sliding') {
+    // Slide slowly backward across the roof of the rear car
+    const slideSpeed = 1.45 + (currentSpeed - 476) * 0.012;
+    p2.x -= slideSpeed;
+    p2.rotation = -0.35 - Math.sin(Date.now() * 0.02) * 0.08;
+
+    // Once reaching the back edge of the rear car, fall off the side/back
+    if (p2.x <= rearCarX + 6) {
+      p2.state = 'falling';
+      p2.vx = -3.5 - (currentSpeed * 0.015);
+      p2.vy = 1.2;
+    }
+  } else if (p2.state === 'falling') {
+    p2.x += p2.vx;
+    p2.y += p2.vy;
+    p2.vy += 0.28; // Gravity
+    p2.vx -= 0.08; // Air drag pushing back
+    p2.rotation -= 0.09;
+
+    if (p2.y > 180) {
+      p2.state = 'gone';
+    }
+  }
+
+  // Smooth Camera Zoom & Tracking on Person 2 during sliding/falling
+  let targetZoom = 1.0;
+  let targetCamX = 0;
+  let targetCamY = 0;
+
+  if (p2.state === 'sliding' || p2.state === 'falling') {
+    targetZoom = 1.42;
+    // Focus smoothly toward rear car / person 2
+    targetCamX = -p2.x * 0.65;
+    targetCamY = -p2.y * 0.45;
+  }
+
+  camZoom += (targetZoom - camZoom) * 0.04;
+  camOffsetX += (targetCamX - camOffsetX) * 0.05;
+  camOffsetY += (targetCamY - camOffsetY) * 0.05;
+
+  // Pantograph Sparks Timer
+  arcTimer--;
+  if (arcTimer <= 0) {
+    const pantoX = frontCarX + 85;
+    const pantoY = roofY - 38;
+spawnPantographArc(pantoX, pantoY);
+// More frequent sparks at higher speeds
+const speedFactor = Math.max(0.25, 1 - currentSpeed / 700);
+arcTimer = Math.floor((25 + Math.random() * 45) * speedFactor);
+}
+// Update Sparks
+for (let i = sparks.length - 1; i >= 0; i--) {
+let s = sparks[i];
+s.x += s.vx;
+s.y += s.vy;
+s.vy += 0.15;
+s.life--;
+if (s.life <= 0) sparks.splice(i, 1);
+}
+// Update Lightning Bolts
+for (let i = lightningBolts.length - 1; i >= 0; i--) {
+lightningBolts[i].life--;
+if (lightningBolts[i].life <= 0) lightningBolts.splice(i, 1);
+}
+updateBanner();
+}
+function drawBackground(groundY) {
+// Night Sky Gradient
+const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+skyGrad.addColorStop(0, '#030612');
+skyGrad.addColorStop(0.6, '#0a1329');
+skyGrad.addColorStop(1, '#13203c');
+ctx.fillStyle = skyGrad;
+ctx.fillRect(0, 0, width, groundY);
+// Stars
+stars.forEach(star => {
+const twinkle = 0.7 + 0.3 * Math.sin(Date.now() * 0.003 + star.x * 50);
+ctx.fillStyle = rgba(255, 255, 255, ${star.alpha * twinkle});
+ctx.beginPath();
+ctx.arc(star.x * width, star.y * groundY, star.size, 0, Math.PI * 2);
+ctx.fill();
+});
+// Crescent Moon
+ctx.save();
+ctx.fillStyle = '#fef9c3';
+ctx.shadowColor = '#fef08a';
+ctx.shadowBlur = 20;
+ctx.beginPath();
+ctx.arc(width * 0.82, groundY * 0.22, 26, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = '#070d1f';
+ctx.shadowBlur = 0;
+ctx.beginPath();
+ctx.arc(width * 0.82 - 9, groundY * 0.22 - 5, 23, 0, Math.PI * 2);
+ctx.fill();
+ctx.restore();
+// Distant Parallax Mountains
+ctx.fillStyle = '#080e1e';
+const totalMountainSpan = 2600;
+mountains.forEach(m => {
+let mx = ((m.x - distanceTraveled * 0.08) % totalMountainSpan);
+if (mx < -m.w) mx += totalMountainSpan;
+ctx.beginPath();
+ctx.moveTo(mx, groundY);
+ctx.lineTo(mx + m.w * 0.5, groundY - m.h);
+ctx.lineTo(mx + m.w, groundY);
+ctx.closePath();
+ctx.fill();
+});
+}
+function drawCatenaryAndPoles(groundY) {
+const poleSpacing = 380;
+const wireY = groundY - wheelRadius - carHeight - 58;
+const offset = distanceTraveled % poleSpacing;
+// Overhead Contact Wire
+ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+ctx.lineWidth = 1.5;
+ctx.beginPath();
+ctx.moveTo(0, wireY);
+ctx.lineTo(width, wireY);
+ctx.stroke();
+// Messenger Wire (upper catenary curve)
+ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+ctx.beginPath();
+for (let x = -poleSpacing; x < width + poleSpacing; x += poleSpacing) {
+const px = x - offset;
+ctx.moveTo(px, wireY - 24);
+ctx.quadraticCurveTo(px + poleSpacing / 2, wireY - 4, px + poleSpacing, wireY - 24);
+}
+ctx.stroke();
+// Support Poles
+for (let x = -poleSpacing; x < width + poleSpacing; x += poleSpacing) {
+const px = x - offset;
+ctx.fillStyle = '#1e293b';
+ctx.fillRect(px - 3, wireY - 32, 6, groundY - (wireY - 32));
+// Cantilever arm
+ctx.strokeStyle = '#334155';
+ctx.lineWidth = 2.5;
+ctx.beginPath();
+ctx.moveTo(px, wireY - 24);
+ctx.lineTo(px + 25, wireY);
+ctx.moveTo(px, wireY - 8);
+ctx.lineTo(px + 25, wireY);
+ctx.stroke();
+}
+}
+function drawTracks(groundY) {
+// Embankment
+ctx.fillStyle = '#090d16';
+ctx.fillRect(0, groundY, width, height - groundY);
+// Gravel Ballast
+ctx.fillStyle = '#1e2533';
+ctx.fillRect(0, groundY, width, 14);
+// Sleepers (Ties)
+const sleeperSpacing = 28;
+const offset = distanceTraveled % sleeperSpacing;
+ctx.fillStyle = '#2d3748';
+for (let x = -sleeperSpacing; x < width + sleeperSpacing; x += sleeperSpacing) {
+ctx.fillRect(x - offset, groundY + 2, 14, 7);
+}
+// Steel Rail
+ctx.fillStyle = '#94a3b8';
+ctx.fillRect(0, groundY - 2, width, 4);
+ctx.fillStyle = '#e2e8f0';
+ctx.fillRect(0, groundY - 2, width, 1.5);
+}
+function drawBogie(x, y) {
+// Bogie frame
+ctx.fillStyle = '#1e293b';
+ctx.fillRect(x - 36, y - 16, 72, 10);
+// Two wheels
+[-22, 22].forEach(wx => {
+ctx.fillStyle = '#334155';
+ctx.beginPath();
+ctx.arc(x + wx, y - wheelRadius, wheelRadius, 0, Math.PI * 2);
+ctx.fill();
+ctx.strokeStyle = '#94a3b8';
+ctx.lineWidth = 2;
+ctx.stroke();
+// Spinning hubcap spokes
+const angle = (distanceTraveled / wheelRadius);
+ctx.strokeStyle = '#cbd5e1';
+ctx.lineWidth = 1.5;
+ctx.beginPath();
+ctx.moveTo(x + wx + Math.cos(angle) * 8, y - wheelRadius + Math.sin(angle) * 8);
+ctx.lineTo(x + wx - Math.cos(angle) * 8, y - wheelRadius - Math.sin(angle) * 8);
+ctx.stroke();
+});
+}
+function drawCoupler() {
+// Realistic Scharfenberg-style high-speed tightlock coupler + rubber gangway bellows
+const leftEdge = rearCarX + carWidth; // -13
+const rightEdge = frontCarX;          // +13
+// Upper recessed dark gangway corridor
+ctx.fillStyle = '#0f172a';
+ctx.fillRect(leftEdge - 2, -carHeight + 8, gapWidth + 4, carHeight - 24);
+// Accordion rubber bellows folds
+ctx.strokeStyle = '#334155';
+ctx.lineWidth = 2;
+for (let x = leftEdge + 3; x < rightEdge; x += 5) {
+ctx.beginPath();
+ctx.moveTo(x, -carHeight + 10);
+ctx.lineTo(x, -16);
+ctx.stroke();
+}
+// Heavy steel drawbar & coupler head at chassis level (y = -14)
+ctx.fillStyle = '#475569';
+ctx.fillRect(leftEdge - 4, -17, gapWidth + 8, 7);
+// Central locking knuckle & air brake hoses
+ctx.fillStyle = '#94a3b8';
+ctx.beginPath();
+ctx.roundRect(-7, -19, 14, 11, 2);
+ctx.fill();
+// Hanging brake cables below coupler
+ctx.strokeStyle = '#1e293b';
+ctx.lineWidth = 2.5;
+ctx.beginPath();
+ctx.moveTo(leftEdge + 2, -10);
+ctx.quadraticCurveTo(0, -1, rightEdge - 2, -10);
+ctx.stroke();
+}
+function drawSapsanCar(x, isFrontCar) {
+ctx.save();
+ctx.translate(x, 0);
+// Underbody equipment skirt
+ctx.fillStyle = '#1e293b';
+ctx.fillRect(isFrontCar ? 15 : 35, -14, carWidth - 65, 10);
+// Bogies
+drawBogie(65, 0);
+drawBogie(carWidth - 75, 0);
+// Main Car Body Path (Aerodynamic nose on front car, streamlined rear on rear car)
+ctx.beginPath();
+if (isFrontCar) {
+ctx.moveTo(0, -10);
+ctx.lineTo(0, -carHeight);
+ctx.lineTo(carWidth - 85, -carHeight);
+// Sleek Sapsan aerodynamic nose curve
+ctx.bezierCurveTo(carWidth - 35, -carHeight, carWidth - 10, -32, carWidth, -14);
+ctx.lineTo(carWidth - 8, -10);
+} else {
+ctx.moveTo(8, -10);
+ctx.lineTo(0, -14);
+// Sleek tail curve
+ctx.bezierCurveTo(10, -32, 35, -carHeight, 85, -carHeight);
+ctx.lineTo(carWidth, -carHeight);
+ctx.lineTo(carWidth, -10);
+}
+ctx.closePath();
+// Clip to body for clean Sapsan livery stripes
+ctx.save();
+ctx.clip();
+// Base White Livery
+ctx.fillStyle = '#f1f5f9';
+ctx.fillRect(0, -carHeight, carWidth, carHeight);
+// Roof Dark Grey Fairing
+ctx.fillStyle = '#334155';
+ctx.fillRect(0, -carHeight, carWidth, 9);
+// Iconic Sapsan Red Accent Stripe
+ctx.fillStyle = '#dc2626';
+ctx.fillRect(0, -35, carWidth, 5);
+// Iconic Sapsan Blue Lower Band
+ctx.fillStyle = '#1d4ed8';
+ctx.fillRect(0, -30, carWidth, 16);
+// Dark Grey Lower Skirt
+ctx.fillStyle = '#1e293b';
+ctx.fillRect(0, -14, carWidth, 6);
+// Passenger Windows (warm interior night glow)
+const winStart = isFrontCar ? 32 : 95;
+const winEnd = isFrontCar ? carWidth - 105 : carWidth - 32;
+// Continuous black window band
+ctx.fillStyle = '#0f172a';
+ctx.fillRect(winStart - 6, -54, winEnd - winStart + 12, 16);
+for (let wx = winStart; wx < winEnd; wx += 36) {
+ctx.fillStyle = '#fef08a';
+ctx.beginPath();
+ctx.roundRect(wx, -52, 24, 12, 3);
+ctx.fill();
+}
+// Doors
+const doorPositions = isFrontCar ? [16, carWidth - 100] : [80, carWidth - 26];
+doorPositions.forEach(dx => {
+ctx.strokeStyle = '#94a3b8';
+ctx.lineWidth = 1.5;
+ctx.strokeRect(dx, -58, 16, 44);
+ctx.fillStyle = '#fde047';
+ctx.fillRect(dx + 4, -52, 8, 12);
+});
+// Cockpit Windshield & Headlight (Front Car)
+if (isFrontCar) {
+ctx.fillStyle = '#090d16';
+ctx.beginPath();
+ctx.moveTo(carWidth - 72, -55);
+ctx.lineTo(carWidth - 42, -55);
+ctx.lineTo(carWidth - 16, -34);
+ctx.lineTo(carWidth - 52, -34);
+ctx.closePath();
+ctx.fill();
+// Bright LED Headlight
+ctx.fillStyle = '#ffffff';
+ctx.beginPath();
+ctx.arc(carWidth - 8, -20, 4, 0, Math.PI * 2);
+ctx.fill();
+} else {
+// Red Tail Light (Rear Car)
+ctx.fillStyle = '#ef4444';
+ctx.beginPath();
+ctx.arc(8, -20, 4, 0, Math.PI * 2);
+ctx.fill();
+}
+ctx.restore(); // End body clip
+// Headlight Beam Cone into the night
+if (isFrontCar) {
+const beamGrad = ctx.createLinearGradient(carWidth - 6, -20, carWidth + 360, -10);
+beamGrad.addColorStop(0, 'rgba(255, 255, 230, 0.55)');
+beamGrad.addColorStop(1, 'rgba(255, 255, 230, 0)');
+ctx.fillStyle = beamGrad;
+ctx.beginPath();
+ctx.moveTo(carWidth - 6, -22);
+ctx.lineTo(carWidth + 360, -75);
+ctx.lineTo(carWidth + 360, 25);
+ctx.lineTo(carWidth - 6, -18);
+ctx.closePath();
+ctx.fill();
+}
+// Pantograph on Front Car Roof
+if (isFrontCar) {
+const px = 85;
+const py = -carHeight;
+ctx.strokeStyle = '#cbd5e1';
+ctx.lineWidth = 2.5;
+ctx.beginPath();
+// Base insulator
+ctx.moveTo(px - 12, py);
+ctx.lineTo(px + 12, py);
+// Lower arm
+ctx.moveTo(px - 6, py);
+ctx.lineTo(px - 20, py - 19);
+// Upper arm
+ctx.lineTo(px, py - 38);
+ctx.stroke();
+// Collector shoe touching catenary
+ctx.strokeStyle = '#f8fafc';
+ctx.lineWidth = 3;
+ctx.beginPath();
+ctx.moveTo(px - 14, py - 38);
+ctx.lineTo(px + 14, py - 38);
+ctx.stroke();
+}
+ctx.restore();
+}
+function drawStickmanFlatOnRoof(x, y) {
+// Stickman 1 lying flat face-down/stomach on front car roof
+ctx.save();
+ctx.translate(x, y);
+const windJitter = currentSpeed > 200 ? Math.sin(Date.now() * 0.05) * (currentSpeed / 600) * 1.5 : 0;
+ctx.strokeStyle = '#38bdf8';
+ctx.fillStyle = '#38bdf8';
+ctx.lineWidth = 2.6;
+ctx.lineCap = 'round';
+// Head (facing forward/right)
+ctx.beginPath();
+ctx.arc(18, -5, 4.5, 0, Math.PI * 2);
+ctx.fill();
+// Torso flat against roof
+ctx.beginPath();
+ctx.moveTo(13, -3);
+ctx.lineTo(-8, -3 + windJitter * 0.4);
+ctx.stroke();
+// Arms gripping roof edge forward
+ctx.beginPath();
+ctx.moveTo(11, -3);
+ctx.lineTo(24, -2);
+ctx.stroke();
+// Legs trailing flat behind, fluttering slightly at high speed
+ctx.beginPath();
+ctx.moveTo(-8, -3);
+ctx.lineTo(-24, -3 + windJitter);
+ctx.moveTo(-8, -3);
+ctx.lineTo(-22, -5 - windJitter);
+ctx.stroke();
+ctx.restore();
+}
+function drawStickman2() {
+if (p2.state === 'gone') return;
+ctx.save();
+ctx.translate(p2.x, p2.y);
+// Wind lean increases with speed while standing
+let lean = 0;
+if (p2.state === 'standing') {
+lean = -(currentSpeed / 476) * 0.42;
+} else {
+lean = p2.rotation;
+}
+ctx.rotate(lean);
+ctx.strokeStyle = '#facc15';
+ctx.fillStyle = '#facc15';
+ctx.lineWidth = 2.6;
+ctx.lineCap = 'round';
+if (p2.state === 'standing') {
+// Standing upright on coupler
+// Legs
+ctx.beginPath();
+ctx.moveTo(0, -14);
+ctx.lineTo(-5, 0);
+ctx.moveTo(0, -14);
+ctx.lineTo(5, 0);
+ctx.stroke();
+// Torso
+ctx.beginPath();
+ctx.moveTo(0, -14);
+ctx.lineTo(0, -28);
+ctx.stroke();
+// Head
+ctx.beginPath();
+ctx.arc(0, -34, 4.8, 0, Math.PI * 2);
+ctx.fill();
+// Arms holding onto car grab-handles
+ctx.beginPath();
+ctx.moveTo(0, -25);
+ctx.lineTo(10, -21);
+ctx.moveTo(0, -25);
+ctx.lineTo(-10, -21);
+ctx.stroke();
+} else {
+// Sliding backward across rear roof / flailing while falling
+const flail = Math.sin(Date.now() * 0.03) * 5;
+// Torso
+ctx.beginPath();
+ctx.moveTo(0, -6);
+ctx.lineTo(-16, -8);
+ctx.stroke();
+// Head
+ctx.beginPath();
+ctx.arc(5, -7, 4.8, 0, Math.PI * 2);
+ctx.fill();
+// Arms scrambling for grip
+ctx.beginPath();
+ctx.moveTo(-2, -7);
+ctx.lineTo(10, -13 + flail * 0.5);
+ctx.moveTo(-2, -7);
+ctx.lineTo(8, -2 - flail * 0.5);
+ctx.stroke();
+// Legs kicking
+ctx.beginPath();
+ctx.moveTo(-16, -8);
+ctx.lineTo(-28, -13 + flail);
+ctx.moveTo(-16, -8);
+ctx.lineTo(-27, -3 - flail);
+ctx.stroke();
+}
+ctx.restore();
+}
+function drawElectricEffects() {
+// Lightning Bolts
+lightningBolts.forEach(bolt => {
+ctx.save();
+ctx.strokeStyle = '#e0f2fe';
+ctx.shadowColor = '#38bdf8';
+ctx.shadowBlur = 15;
+ctx.lineWidth = 2.5;
+ctx.beginPath();
+bolt.points.forEach((pt, idx) => {
+if (idx === 0) ctx.moveTo(pt.x, pt.y);
+else ctx.lineTo(pt.x, pt.y);
+});
+ctx.stroke();
+ctx.restore();
+});
+// Flying Sparks
+sparks.forEach(s => {
+ctx.save();
+ctx.fillStyle = s.color;
+ctx.shadowColor = s.color;
+ctx.shadowBlur = 8;
+ctx.globalAlpha = s.life / s.maxLife;
+ctx.beginPath();
+ctx.arc(s.x, s.y, 2, 0, Math.PI * 2);
+ctx.fill();
+ctx.restore();
+});
+}
+function draw() {
+ctx.clearRect(0, 0, width, height);
+const groundY = height * 0.78;
+ctx.save();
+// Apply smooth camera zoom centered around the train action
+const focusCenterX = width * 0.5;
+const focusCenterY = groundY - 45;
+ctx.translate(focusCenterX + camOffsetX, focusCenterY + camOffsetY);
+ctx.scale(camZoom, camZoom);
+ctx.translate(-focusCenterX, -focusCenterY);
+// 1. Night Sky & Parallax Mountains
+drawBackground(groundY);
+// 2. Overhead Catenary & Poles
+drawCatenaryAndPoles(groundY);
+// 3. Railway Tracks
+drawTracks(groundY);
+// 4. Train Assembly (Origin at rail top, center of coupler)
+ctx.save();
+ctx.translate(width * 0.5, groundY - 2);
+// Coupler between cars
+drawCoupler();
+// Rear Car & Front Car
+drawSapsanCar(rearCarX, false);
+drawSapsanCar(frontCarX, true);
+// Stickman 1: Lying flat on the roof of the front car
+drawStickmanFlatOnRoof(frontCarX + 185, roofY);
+// Stickman 2: Standing on coupler -> sliding on rear car -> falling
+drawStickman2();
+// Pantograph Lightning & Sparks
+drawElectricEffects();
+ctx.restore(); // End Train Assembly
+ctx.restore(); // End Camera Transform
+}
+function loop() {
+update();
+draw();
+requestAnimationFrame(loop);
+}
+loop();
