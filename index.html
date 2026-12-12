@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sapsan Cosmic Express — Maus & Tastatur Edition</title>
+<title>Sapsan Cosmic Express — Galaxie & Wettkampf Edition</title>
 <style>
   * {
     box-sizing: border-box;
@@ -42,6 +42,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
   }
   .hud-stats {
     display: flex;
@@ -234,7 +236,7 @@
 
     <!-- TRAILER OVERLAY -->
     <div id="overlay-trailer" class="overlay">
-      <div class="card" style="background: rgba(15,23,42,0.85); border-color: #38bdf8;">
+      <div class="card" style="background: rgba(15,23,42,0.88); border-color: #38bdf8;">
         <p style="color:#38bdf8; font-weight:800; letter-spacing:2px;">🎬 OFFIZIELLER GAMEPLAY-TRAILER</p>
         <h1>SAPSAN: GALAXY EXPRESS</h1>
         <p>Steuere deinen Zug gleichzeitig mit <b>Maus</b> (Bewegen / Klicken) und <b>PC-Tastatur</b> (W/S, Pfeiltasten, A/D für Tempo)!</p>
@@ -255,6 +257,7 @@
         <div class="code-row">
           <button id="btn-net-toggle">Modus: 🟢 ONLINE</button>
           <button id="btn-friends">👥 Freunde & Wettkampf</button>
+          <button id="btn-download-html" class="success">💾 Spiel als .HTML speichern</button>
         </div>
 
         <div class="menu-grid">
@@ -296,9 +299,9 @@
     <div id="overlay-friends" class="overlay hidden">
       <div class="card">
         <h2>👥 FREUNDE EINLADEN & WETTKAMPF</h2>
-        <p id="friends-net-info">Online-Lobby aktiv! Teile deinen Einladungslink mit Freunden oder startet direkt den lokalen 2-Spieler-Wettkampf.</p>
+        <p id="friends-net-info">Teile deinen veröffentlichten Link mit Freunden oder startet direkt den lokalen 2-Spieler-Wettkampf auf einem PC.</p>
         <div class="code-row">
-          <input type="text" id="invite-link" readonly value="https://sapsan-galaxy.play" style="width:300px;">
+          <input type="text" id="invite-link" readonly value="" style="width:320px;">
           <button id="btn-copy-invite" class="success">📋 Link kopieren</button>
         </div>
         <p id="invite-feedback" style="color:#38bdf8; font-weight:700;"></p>
@@ -378,26 +381,37 @@ height = canvas.height = canvas.parentElement.clientHeight || 500;
 }
 window.addEventListener('resize', resize);
 resize();
-// --- GAME STATE ---
-let gameState = 'trailer'; // 'trailer' | 'playing' | 'paused' | 'gameover' | 'menu'
+// --- GAME STATE (mit automatischem Speichern im Browser) ---
+let gameState = 'trailer';
 let gameMode = 'solo';
 let isOnline = true;
-let coins = 25;
+let coins = parseInt(localStorage.getItem('sapsan_coins') || '25', 10);
 let score = 0;
 let sessionTime = 0;
-let totalPlayTime = 0;
-let matchHistory = [];
+let totalPlayTime = parseFloat(localStorage.getItem('sapsan_playtime') || '0');
+let matchHistory = JSON.parse(localStorage.getItem('sapsan_history') || '[]');
 // Creator & Promo Codes
-let creatorActive = false;
-let promoFloxi22Used = false;
+let creatorActive = localStorage.getItem('sapsan_creator') === 'true';
+let promoFloxi22Used = localStorage.getItem('sapsan_promo22') === 'true';
 // Skins
+const savedOwned = JSON.parse(localStorage.getItem('sapsan_owned') || '["sapsan"]');
 const skins = [
-{ id: 'sapsan', name: 'Sapsan Klassik', basePrice: 0, owned: true, body: '#f1f5f9', stripe: '#dc2626', band: '#1d4ed8' },
-{ id: 'galaxy', name: 'Andromeda Neon', basePrice: 20, owned: false, body: '#1e1b4b', stripe: '#e879f9', band: '#38bdf8' },
-{ id: 'gold', name: 'Floxi Gold Edition', basePrice: 40, owned: false, body: '#fef08a', stripe: '#b45309', band: '#f59e0b' },
-{ id: 'cyber', name: 'Cyber Schwarz-Rot', basePrice: 60, owned: false, body: '#0f172a', stripe: '#ef4444', band: '#334155' }
+{ id: 'sapsan', name: 'Sapsan Klassik', basePrice: 0, owned: savedOwned.includes('sapsan'), body: '#f1f5f9', stripe: '#dc2626', band: '#1d4ed8' },
+{ id: 'galaxy', name: 'Andromeda Neon', basePrice: 20, owned: savedOwned.includes('galaxy'), body: '#1e1b4b', stripe: '#e879f9', band: '#38bdf8' },
+{ id: 'gold', name: 'Floxi Gold Edition', basePrice: 40, owned: savedOwned.includes('gold'), body: '#fef08a', stripe: '#b45309', band: '#f59e0b' },
+{ id: 'cyber', name: 'Cyber Schwarz-Rot', basePrice: 60, owned: savedOwned.includes('cyber'), body: '#0f172a', stripe: '#ef4444', band: '#334155' }
 ];
 let equippedSkin = skins[0];
+function saveProgress() {
+try {
+localStorage.setItem('sapsan_coins', coins.toString());
+localStorage.setItem('sapsan_playtime', totalPlayTime.toFixed(1));
+localStorage.setItem('sapsan_history', JSON.stringify(matchHistory.slice(-20)));
+localStorage.setItem('sapsan_creator', creatorActive.toString());
+localStorage.setItem('sapsan_promo22', promoFloxi22Used.toString());
+localStorage.setItem('sapsan_owned', JSON.stringify(skins.filter(s => s.owned).map(s => s.id)));
+} catch (e) {}
+}
 // Settings
 let volume = 0.5;
 let targetFps = 60;
@@ -421,13 +435,12 @@ y: Math.random(),
 r: Math.random() * 1.8 + 0.4,
 hue: 200 + Math.random() * 120
 }));
-// --- KEYBOARD & MOUSE INPUT (BEIDES GLEICHZEITIG NUTZBAR) ---
+// --- KEYBOARD & MOUSE INPUT ---
 const keys = {};
 window.addEventListener('keydown', e => {
 const k = e.key.toLowerCase();
 keys[k] = true;
 initAudio();
-// Start per Leertaste oder Enter im Trailer/GameOver
 if ((k === ' ' || k === 'enter') && (gameState === 'trailer' || gameState === 'gameover')) {
 e.preventDefault();
 startGame(gameMode || 'solo');
@@ -439,7 +452,6 @@ openOverlay('overlay-menu');
 window.addEventListener('keyup', e => {
 keys[e.key.toLowerCase()] = false;
 });
-// Maus-Steuerung (Bewegen + Klicken + Mausrad für Tempo)
 canvas.addEventListener('mousemove', e => {
 if (gameState !== 'playing') return;
 const rect = canvas.getBoundingClientRect();
@@ -551,6 +563,9 @@ if (gameState === 'playing') gameState = 'paused';
 }
 if (id === 'overlay-shop') renderShop();
 if (id === 'overlay-scores') renderScores();
+if (id === 'overlay-friends') {
+document.getElementById('invite-link').value = window.location.href;
+}
 }
 function startGame(mode) {
 initAudio();
@@ -563,11 +578,9 @@ p2 = { y: -60, alive: mode !== 'solo' };
 couplerGuy = { state: 'standing', x: 0, y: -14, vx: 0, vy: 0 };
 blackHoles = [];
 mouseActive = false;
-// Starte direkt mit galaktischer Reisegeschwindigkeit, damit man sofort losfliegen & steuern kann!
 sliderVal = 36;
 speedSlider.value = sliderVal;
 openOverlay(null);
-canvas.focus();
 }
 function togglePause() {
 if (gameState === 'playing') {
@@ -579,6 +592,7 @@ document.getElementById('btn-pause').textContent = '⏸ Pause';
 }
 }
 function quitGame() {
+saveProgress();
 gameState = 'trailer';
 sliderVal = 0;
 speedSlider.value = 0;
@@ -586,6 +600,9 @@ openOverlay('overlay-trailer');
 }
 function renderShop() {
 document.getElementById('shop-coins').textContent = coins;
+if (creatorActive) {
+document.getElementById('creator-badge').textContent = 'FloxiSp (-40% Rabatt!)';
+}
 const container = document.getElementById('skin-container');
 container.innerHTML = '';
 skins.forEach(skin => {
@@ -609,6 +626,7 @@ coins -= finalPrice;
 skin.owned = true;
 equippedSkin = skin;
 playCoinChime();
+saveProgress();
 renderShop();
 } else {
 const fb = document.getElementById('code-feedback');
@@ -657,6 +675,15 @@ if (p1.alive) gameState = 'playing';
 document.querySelectorAll('.btn-back-menu').forEach(btn => {
 btn.onclick = () => openOverlay('overlay-menu');
 });
+// Download Button für fertige HTML-Datei
+document.getElementById('btn-download-html').onclick = () => {
+const htmlContent = '\n' + document.documentElement.outerHTML;
+const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+const a = document.createElement('a');
+a.href = URL.createObjectURL(blob);
+a.download = 'index.html';
+a.click();
+};
 document.getElementById('btn-net-toggle').onclick = () => {
 isOnline = !isOnline;
 document.getElementById('btn-net-toggle').textContent = isOnline ? 'Modus: 🟢 ONLINE' : 'Modus: 🟡 OFFLINE';
@@ -666,14 +693,14 @@ document.getElementById('btn-copy-invite').onclick = () => {
 const input = document.getElementById('invite-link');
 input.select();
 navigator.clipboard?.writeText(input.value);
-document.getElementById('invite-feedback').textContent = '✅ Einladungslink kopiert!';
+document.getElementById('invite-feedback').textContent = '✅ Link kopiert! Sende ihn deinen Freunden.';
 };
 document.getElementById('btn-redeem-creator').onclick = () => {
 const val = document.getElementById('input-creator').value.trim();
 const fb = document.getElementById('code-feedback');
 if (val.toLowerCase() === 'floxisp') {
 creatorActive = true;
-document.getElementById('creator-badge').textContent = 'FloxiSp (-40% Rabatt!)';
+saveProgress();
 fb.style.color = '#4ade80';
 fb.textContent = '🎉 Creator-Code "FloxiSp" aktiviert! Alle Skins sind jetzt 40% günstiger!';
 renderShop();
@@ -689,6 +716,7 @@ if (val.toLowerCase() === 'floxi22') {
 if (!promoFloxi22Used) {
 promoFloxi22Used = true;
 coins += 150;
+saveProgress();
 fb.style.color = '#4ade80';
 fb.textContent = '🎁 Code "Floxi22" eingelöst! +150 Gratis-Coins erhalten!';
 renderShop();
@@ -723,7 +751,6 @@ if (gameState === 'trailer') {
 sliderVal = 45 + Math.sin(Date.now() * 0.001) * 35;
 }
 if (gameState !== 'playing' && gameState !== 'trailer') return;
-// Tastatur-Geschwindigkeitssteuerung (A / D oder Pfeil Links / Rechts)
 if (gameState === 'playing') {
 if (keys['d'] || keys['arrowright']) {
 sliderVal = Math.min(100, sliderVal + 32 * dt);
@@ -754,7 +781,6 @@ playSoftClatter();
 clatterTimer = 140;
 }
 }
-// Stickman 2 rutscht ab 476 km/h
 if (currentSpeed >= 476 && couplerGuy.state === 'standing') {
 couplerGuy.state = 'sliding';
 couplerGuy.x = -18;
@@ -772,14 +798,12 @@ couplerGuy.x += couplerGuy.vx;
 couplerGuy.y += couplerGuy.vy;
 couplerGuy.vy += 0.25;
 }
-// Gleichzeitige Maus- UND Tastatursteuerung
 const inSpace = logSpd > 3.0;
 if (gameState === 'playing') {
 const moveSpd = 7.5;
 const minY = -height * 0.44;
 const maxY = height * 0.36;
 if (inSpace) {
-// Tastatur überschreibt temporär die Maus-Zielposition
 let keyMoved = false;
 if (keys['w'] || (gameMode === 'solo' && keys['arrowup'])) {
 p1.y -= moveSpd;
@@ -796,7 +820,6 @@ p1.targetY = p1.y;
 p1.y += (p1.targetY - p1.y) * 0.18;
 }
 p1.y = Math.max(minY, Math.min(maxY, p1.y));
-// Spieler 2 (Koop / Wettkampf)
 if (gameMode !== 'solo') {
 if (keys['arrowup'] || keys['i']) p2.y -= moveSpd;
 if (keys['arrowdown'] || keys['k']) p2.y += moveSpd;
@@ -808,7 +831,6 @@ p1.targetY = 0;
 p2.y += (-70 - p2.y) * 0.12;
 }
 }
-// Schwarze Löcher im Weltall
 if (inSpace && gameState === 'playing') {
 if (Math.random() < 0.022) {
 blackHoles.push({
@@ -828,6 +850,7 @@ if (gameState === 'playing') {
 coins += 5;
 score += 250;
 playCoinChime();
+saveProgress();
 }
 }
 if (gameState === 'playing') {
@@ -865,6 +888,7 @@ banner.textContent = '🚄 SAPSAN NACHTEXPRESS — DRÜCKE [D] ODER REGLER FÜR 
 function triggerGameOver() {
 gameState = 'gameover';
 matchHistory.push({ mode: gameMode, score, coins: 0, time: sessionTime });
+saveProgress();
 document.getElementById('gameover-summary').textContent =
 Spielzeit: ${sessionTime.toFixed(1)}s | Punkte: ${score} | Aktuelle Coins: ${coins};
 openOverlay('overlay-gameover');
@@ -972,12 +996,10 @@ for (let wx = cx + 22; wx < cx + w - 28; wx += 26) {
 ctx.fillRect(wx, -42, 16, 9);
 }
 });
-// Kupplung
 ctx.fillStyle = '#475569';
 ctx.fillRect(-15, -18, 27, 8);
 ctx.fillStyle = '#94a3b8';
 ctx.fillRect(-6, -20, 12, 12);
-// Stromabnehmer + Funken
 ctx.strokeStyle = '#cbd5e1';
 ctx.lineWidth = 2;
 ctx.beginPath();
@@ -1071,3 +1093,4 @@ draw();
 }
 renderShop();
 requestAnimationFrame(loop);
+
