@@ -1,3 +1,5 @@
+
+
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -232,7 +234,7 @@
   </div>
 
   <div id="canvas-container">
-    <canvas id="gameCanvas"></canvas>
+    <canvas id="gameCanvas" tabindex="0"></canvas>
 
     <!-- TRAILER OVERLAY -->
     <div id="overlay-trailer" class="overlay">
@@ -317,7 +319,7 @@
     <!-- HIGHSCORE & PLAYTIME TABLE -->
     <div id="overlay-scores" class="overlay hidden">
       <div class="card">
-        <h2>🏆 PUNKTE & SPIELZEIT LISTE</h2>
+🏆 PUNKTE & SPIELZEIT LISTE
 Gesamtspielzeit: 0.0s | Beste Punktzahl: 0
 
 	Modus	Punkte	Coins	Spielzeit
@@ -370,6 +372,7 @@ Du bist einem Schwarzen Loch zu nahe gekommen!
 ☰ Menü
 
 
+window.addEventListener('DOMContentLoaded', () => {
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const speedSlider = document.getElementById('speed-slider');
@@ -381,7 +384,7 @@ height = canvas.height = canvas.parentElement.clientHeight || 500;
 }
 window.addEventListener('resize', resize);
 resize();
-// --- GAME STATE (mit automatischem Speichern im Browser) ---
+// --- GAME STATE ---
 let gameState = 'trailer';
 let gameMode = 'solo';
 let isOnline = true;
@@ -390,10 +393,8 @@ let score = 0;
 let sessionTime = 0;
 let totalPlayTime = parseFloat(localStorage.getItem('sapsan_playtime') || '0');
 let matchHistory = JSON.parse(localStorage.getItem('sapsan_history') || '[]');
-// Creator & Promo Codes
 let creatorActive = localStorage.getItem('sapsan_creator') === 'true';
 let promoFloxi22Used = localStorage.getItem('sapsan_promo22') === 'true';
-// Skins
 const savedOwned = JSON.parse(localStorage.getItem('sapsan_owned') || '["sapsan"]');
 const skins = [
 { id: 'sapsan', name: 'Sapsan Klassik', basePrice: 0, owned: savedOwned.includes('sapsan'), body: '#f1f5f9', stripe: '#dc2626', band: '#1d4ed8' },
@@ -412,21 +413,17 @@ localStorage.setItem('sapsan_promo22', promoFloxi22Used.toString());
 localStorage.setItem('sapsan_owned', JSON.stringify(skins.filter(s => s.owned).map(s => s.id)));
 } catch (e) {}
 }
-// Settings
 let volume = 0.5;
 let targetFps = 60;
 let lastFrameTime = 0;
 let fpsCounter = 60;
-// Physics & Speed
 let sliderVal = 0;
 let currentSpeed = 0;
 let distance = 0;
-// Players & Mouse Control
 let p1 = { y: 0, targetY: 0, alive: true };
 let p2 = { y: -60, alive: false };
 let couplerGuy = { state: 'standing', x: 0, y: -14, vx: 0, vy: 0 };
 let mouseActive = false;
-// Entities
 let blackHoles = [];
 let sparks = [];
 let stars = Array.from({ length: 140 }, () => ({
@@ -438,11 +435,14 @@ hue: 200 + Math.random() * 120
 // --- KEYBOARD & MOUSE INPUT ---
 const keys = {};
 window.addEventListener('keydown', e => {
+if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
 const k = e.key.toLowerCase();
 keys[k] = true;
 initAudio();
-if ((k === ' ' || k === 'enter') && (gameState === 'trailer' || gameState === 'gameover')) {
+if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
 e.preventDefault();
+}
+if ((k === ' ' || k === 'enter') && (gameState === 'trailer' || gameState === 'gameover')) {
 startGame(gameMode || 'solo');
 }
 if (k === 'escape') {
@@ -460,6 +460,7 @@ mouseActive = true;
 });
 canvas.addEventListener('mousedown', e => {
 initAudio();
+canvas.focus();
 if (gameState !== 'playing') return;
 const rect = canvas.getBoundingClientRect();
 p1.targetY = (e.clientY - rect.top) - height * 0.55;
@@ -581,6 +582,7 @@ mouseActive = false;
 sliderVal = 36;
 speedSlider.value = sliderVal;
 openOverlay(null);
+canvas.focus();
 }
 function togglePause() {
 if (gameState === 'playing') {
@@ -589,6 +591,7 @@ document.getElementById('btn-pause').textContent = '▶ Weiter';
 } else if (gameState === 'paused') {
 gameState = 'playing';
 document.getElementById('btn-pause').textContent = '⏸ Pause';
+canvas.focus();
 }
 }
 function quitGame() {
@@ -670,12 +673,14 @@ document.getElementById('btn-quit-settings').onclick = quitGame;
 document.getElementById('btn-retry').onclick = () => startGame(gameMode);
 document.getElementById('btn-resume-settings').onclick = () => {
 openOverlay(null);
-if (p1.alive) gameState = 'playing';
+if (p1.alive) {
+gameState = 'playing';
+canvas.focus();
+}
 };
 document.querySelectorAll('.btn-back-menu').forEach(btn => {
 btn.onclick = () => openOverlay('overlay-menu');
 });
-// Download Button für fertige HTML-Datei
 document.getElementById('btn-download-html').onclick = () => {
 const htmlContent = '\n' + document.documentElement.outerHTML;
 const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
@@ -1093,4 +1098,4 @@ draw();
 }
 renderShop();
 requestAnimationFrame(loop);
-
+});
