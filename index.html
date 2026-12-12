@@ -1,226 +1,43 @@
-
-
 <!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sapsan Cosmic Express — Galaxie & Wettkampf Edition</title>
+<title>Sapsan Cosmic Express</title>
 <style>
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    user-select: none;
-    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  }
-  body {
-    background: #040711;
-    color: #f8fafc;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-  }
-  #game-wrapper {
-    position: relative;
-    flex: 1;
-    width: 100%;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    transition: filter 0.15s ease;
-  }
-  #status-banner {
-    background: linear-gradient(90deg, #7f1d1d, #dc2626, #7f1d1d);
-    color: #fff;
-    padding: 8px 16px;
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    border-bottom: 2px solid #f87171;
-    z-index: 20;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .hud-stats {
-    display: flex;
-    gap: 10px;
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-  }
-  .hud-pill {
-    background: rgba(0, 0, 0, 0.45);
-    padding: 3px 10px;
-    border-radius: 20px;
-    border: 1px solid rgba(255,255,255,0.2);
-  }
-  #canvas-container {
-    flex: 1;
-    position: relative;
-    width: 100%;
-    height: 100%;
-  }
-  canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-    cursor: crosshair;
-  }
-  .overlay {
-    position: absolute;
-    inset: 0;
-    background: rgba(4, 7, 17, 0.85);
-    backdrop-filter: blur(8px);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    z-index: 40;
-    padding: 20px;
-    text-align: center;
-  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: 'Segoe UI', sans-serif; }
+  body { background: #040711; color: #f8fafc; overflow: hidden; display: flex; flex-direction: column; height: 100vh; }
+  #game-wrapper { position: relative; flex: 1; width: 100%; height: 100%; display: flex; flex-direction: column; transition: filter 0.15s ease; }
+  #status-banner { background: linear-gradient(90deg, #7f1d1d, #dc2626, #7f1d1d); color: #fff; padding: 8px 16px; font-size: 13px; font-weight: 800; border-bottom: 2px solid #f87171; z-index: 20; display: flex; justify-content: space-between; align-items: center; }
+  .hud-stats { display: flex; gap: 10px; font-size: 13px; }
+  .hud-pill { background: rgba(0,0,0,0.45); padding: 3px 10px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.2); }
+  #canvas-container { flex: 1; position: relative; width: 100%; height: 100%; }
+  canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+  .overlay { position: absolute; inset: 0; background: rgba(4,7,17,0.88); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 40; padding: 20px; text-align: center; }
   .hidden { display: none !important; }
-  .card {
-    background: #0f172a;
-    border: 1px solid #334155;
-    border-radius: 16px;
-    padding: 24px;
-    max-width: 720px;
-    width: 100%;
-    max-height: 86vh;
-    overflow-y: auto;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.85);
-  }
-  h1 {
-    font-size: 30px;
-    background: linear-gradient(90deg, #38bdf8, #a855f7, #f43f5e);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    margin-bottom: 8px;
-  }
-  h2 { font-size: 22px; margin-bottom: 14px; color: #38bdf8; }
-  p { color: #cbd5e1; margin-bottom: 14px; line-height: 1.5; font-size: 14px; }
-  .menu-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 10px;
-    margin-top: 14px;
-  }
-  button {
-    background: #1e293b;
-    color: #f8fafc;
-    border: 1px solid #475569;
-    padding: 10px 16px;
-    font-size: 13px;
-    font-weight: 700;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  button:hover { background: #334155; border-color: #38bdf8; transform: translateY(-1px); }
-  button.primary { background: linear-gradient(135deg, #2563eb, #7c3aed); border-color: #60a5fa; font-size: 15px; }
-  button.primary:hover { filter: brightness(1.15); }
+  .card { background: #0f172a; border: 1px solid #334155; border-radius: 16px; padding: 24px; max-width: 700px; width: 100%; max-height: 85vh; overflow-y: auto; }
+  h1 { font-size: 28px; color: #38bdf8; margin-bottom: 8px; }
+  h2 { font-size: 20px; margin-bottom: 12px; color: #38bdf8; }
+  p { color: #cbd5e1; margin-bottom: 12px; font-size: 14px; }
+  .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+  button { background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 10px 14px; font-size: 13px; font-weight: 700; border-radius: 8px; cursor: pointer; }
+  button:hover { background: #334155; border-color: #38bdf8; }
+  button.primary { background: linear-gradient(135deg, #2563eb, #7c3aed); border-color: #60a5fa; }
   button.danger { background: #991b1b; border-color: #ef4444; }
   button.success { background: #15803d; border-color: #4ade80; }
-  .code-row {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 12px;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-  input[type="text"] {
-    background: #020617;
-    border: 1px solid #475569;
-    color: #fff;
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-size: 14px;
-    outline: none;
-    user-select: text;
-  }
-  input[type="text"]:focus { border-color: #38bdf8; }
-  .skin-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 12px;
-    margin-top: 12px;
-  }
-  .skin-item {
-    background: #1e293b;
-    border: 1px solid #334155;
-    border-radius: 10px;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    align-items: center;
-  }
-  .skin-preview {
-    width: 100%;
-    height: 24px;
-    border-radius: 6px;
-    border: 1px solid rgba(255,255,255,0.2);
-  }
-  .setting-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 0;
-    border-bottom: 1px solid #1e293b;
-    gap: 12px;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 10px;
-    font-size: 13px;
-  }
-  th, td {
-    padding: 8px;
-    border-bottom: 1px solid #1e293b;
-    text-align: center;
-  }
-  th { color: #38bdf8; }
-  #controls {
-    background: rgba(10, 15, 28, 0.98);
-    border-top: 1px solid #1e293b;
-    padding: 10px 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    z-index: 25;
-    flex-wrap: wrap;
-  }
-  .speed-box {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex: 1;
-    min-width: 240px;
-  }
-  .speed-readout {
-    min-width: 185px;
-    font-weight: 800;
-    font-size: 15px;
-    color: #38bdf8;
-    font-variant-numeric: tabular-nums;
-  }
-  input[type="range"] {
-    flex: 1;
-    accent-color: #e11d48;
-    cursor: pointer;
-  }
+  .code-row { display: flex; gap: 8px; margin-bottom: 10px; justify-content: center; flex-wrap: wrap; }
+  input[type="text"] { background: #020617; border: 1px solid #475569; color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 14px; user-select: text; }
+  .skin-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+  .skin-item { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+  .skin-preview { width: 100%; height: 20px; border-radius: 6px; }
+  .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #1e293b; }
+  #controls { background: #0a0f1c; border-top: 1px solid #1e293b; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; z-index: 25; }
+  .speed-box { display: flex; align-items: center; gap: 12px; flex: 1; }
+  .speed-readout { min-width: 175px; font-weight: 800; font-size: 15px; color: #38bdf8; }
+  input[type="range"] { flex: 1; accent-color: #e11d48; cursor: pointer; }
 </style>
 </head>
 <body>
-
 <div id="game-wrapper">
   <div id="status-banner">
     <span id="banner-text">SAPSAN COSMIC EXPRESS — BEREIT</span>
@@ -229,873 +46,234 @@
       <span class="hud-pill">🪙 <span id="hud-coins">25</span></span>
       <span class="hud-pill">⭐ <span id="hud-score">0</span></span>
       <span class="hud-pill">⏱️ <span id="hud-time">0.0s</span></span>
-      <span class="hud-pill" id="hud-fps">60 FPS</span>
     </div>
   </div>
-
   <div id="canvas-container">
     <canvas id="gameCanvas" tabindex="0"></canvas>
-
-    <!-- TRAILER OVERLAY -->
     <div id="overlay-trailer" class="overlay">
-      <div class="card" style="background: rgba(15,23,42,0.88); border-color: #38bdf8;">
-        <p style="color:#38bdf8; font-weight:800; letter-spacing:2px;">🎬 OFFIZIELLER GAMEPLAY-TRAILER</p>
+      <div class="card">
         <h1>SAPSAN: GALAXY EXPRESS</h1>
-        <p>Steuere deinen Zug gleichzeitig mit <b>Maus</b> (Bewegen / Klicken) und <b>PC-Tastatur</b> (W/S, Pfeiltasten, A/D für Tempo)!</p>
+        <p>Steuere mit <b>Maus</b> und <b>Tastatur</b> (W/S, Pfeile, A/D für Tempo)!</p>
         <div class="code-row">
-          <button id="btn-play-now" class="primary">▶ JETZT SPIELEN (SOLO)</button>
+          <button id="btn-play-now" class="primary">▶ JETZT SPIELEN</button>
           <button id="btn-open-menu">☰ HAUPTMENÜ</button>
         </div>
-        <p style="font-size:12px; color:#94a3b8; margin-bottom:0;">Tipp: Drücke <b>Leertaste</b> oder <b>Enter</b>, um sofort loszufahren.</p>
       </div>
     </div>
-
-    <!-- MAIN MENU -->
     <div id="overlay-menu" class="overlay hidden">
       <div class="card">
-        <h1>SAPSAN COSMIC EXPRESS</h1>
-        <p><b>Steuerung:</b> Maus hoch/runter bewegen (oder gedrückt halten) UND/ODER <b>W / S / Pfeiltasten</b>. Mit <b>A / D</b> (oder Mausrad) regelst du das Tempo bis 10⁶⁶ km/h!</p>
-
+        <h1>HAUPTMENÜ</h1>
         <div class="code-row">
           <button id="btn-net-toggle">Modus: 🟢 ONLINE</button>
           <button id="btn-friends">👥 Freunde & Wettkampf</button>
-          <button id="btn-download-html" class="success">💾 Spiel als .HTML speichern</button>
         </div>
-
         <div class="menu-grid">
-          <button id="btn-start-solo" class="primary">🚀 Solo Spielen</button>
-          <button id="btn-start-versus" class="primary" style="background:linear-gradient(135deg,#059669,#0284c7);">⚔️ 2-Spieler Wettkampf</button>
-          <button id="btn-shop">🎨 Skin-Shop & Codes</button>
-          <button id="btn-scores">🏆 Punkte & Spielzeit</button>
-          <button id="btn-settings">⚙️ Einstellungen</button>
+          <button id="btn-start-solo" class="primary">🚀 Solo</button>
+          <button id="btn-start-versus" class="primary">⚔️ 2-Spieler Wettkampf</button>
+          <button id="btn-shop">🎨 Shop & Codes</button>
+          <button id="btn-scores">🏆 Bestenliste</button>
+          <button id="btn-settings">⚙️ Optionen</button>
           <button id="btn-quit" class="danger">🚪 Beenden</button>
         </div>
       </div>
     </div>
-
-    <!-- SKIN SHOP & CREATOR/PROMO CODES -->
     <div id="overlay-shop" class="overlay hidden">
       <div class="card">
-        <h2>🎨 ZUG SKIN-SHOP</h2>
-        <p>Deine Coins: <b>🪙 <span id="shop-coins">25</span></b> | Creator-Rabatt: <b id="creator-badge" style="color:#f43f5e;">Keiner (0%)</b></p>
-
+        <h2>🎨 SKIN-SHOP (Coins: <span id="shop-coins">25</span> | Rabatt: <span id="creator-badge">0%</span>)</h2>
         <div class="code-row">
-          <input type="text" id="input-creator" placeholder="Creator-Code (FloxiSp)">
-          <button id="btn-redeem-creator" class="success">Creator aktivieren</button>
+          <input type="text" id="input-creator" placeholder="Creator: FloxiSp">
+          <button id="btn-redeem-creator" class="success">Aktivieren</button>
+          <input type="text" id="input-promo" placeholder="Code: Floxi22">
+          <button id="btn-redeem-promo" class="primary">Einlösen</button>
         </div>
-        <div class="code-row">
-          <input type="text" id="input-promo" placeholder="Promo-Code (Floxi22)">
-          <button id="btn-redeem-promo" class="primary">Code einlösen</button>
-        </div>
-        <p id="code-feedback" style="color:#4ade80; font-weight:700; min-height:20px;"></p>
-
+        <p id="code-feedback"></p>
         <div class="skin-list" id="skin-container"></div>
-
-        <div style="margin-top:16px;">
-          <button class="btn-back-menu">⬅ Zurück zum Menü</button>
-        </div>
+        <button class="btn-back-menu" style="margin-top:12px;">⬅ Zurück</button>
       </div>
     </div>
-
-    <!-- FRIENDS & MULTIPLAYER / WETTKAMPF -->
     <div id="overlay-friends" class="overlay hidden">
       <div class="card">
-        <h2>👥 FREUNDE EINLADEN & WETTKAMPF</h2>
-        <p id="friends-net-info">Teile deinen veröffentlichten Link mit Freunden oder startet direkt den lokalen 2-Spieler-Wettkampf auf einem PC.</p>
+        <h2>👥 FREUNDE & WETTKAMPF</h2>
         <div class="code-row">
-          <input type="text" id="invite-link" readonly value="" style="width:320px;">
-          <button id="btn-copy-invite" class="success">📋 Link kopieren</button>
+          <input type="text" id="invite-link" readonly style="width:280px;">
+          <button id="btn-copy-invite" class="success">📋 Kopieren</button>
         </div>
-        <p id="invite-feedback" style="color:#38bdf8; font-weight:700;"></p>
-        <div class="menu-grid" style="margin-bottom:14px;">
-          <button id="btn-start-coop" class="primary">🤝 Zusammen Spielen (Koop)</button>
-          <button id="btn-start-versus-2" class="primary" style="background:linear-gradient(135deg,#dc2626,#ea580c);">⚔️ 1v1 Wettkampf starten</button>
+        <p id="invite-feedback"></p>
+        <div class="code-row">
+          <button id="btn-start-coop" class="primary">🤝 Koop</button>
+          <button id="btn-start-versus-2" class="primary">⚔️ 1v1 Wettkampf</button>
         </div>
-        <p style="font-size:12px; color:#94a3b8;">2-Spieler-Steuerung: <b>Spieler 1: Maus oder W / S</b> | <b>Spieler 2: Pfeil Hoch / Runter</b></p>
         <button class="btn-back-menu">⬅ Zurück</button>
       </div>
     </div>
-
-    <!-- HIGHSCORE & PLAYTIME TABLE -->
     <div id="overlay-scores" class="overlay hidden">
       <div class="card">
-🏆 PUNKTE & SPIELZEIT LISTE
-Gesamtspielzeit: 0.0s | Beste Punktzahl: 0
-
-	Modus	Punkte	Coins	Spielzeit
-
-⬅ Zurück
-
-
-⚙️ EINSTELLUNGEN
-
-🔊 Lautstärke (50%)
-
-
-
-☀️ Bildschirm-Helligkeit (100%)
-
-
-
-🖥️ Bildschirmgröße
-Vollbild an/aus
-
-
-⚡ Ziel-FPS Limit
-
-60 FPS
-120 FPS
-30 FPS (Energiespar)
-
-
-
-✔ Übernehmen
-🚪 Spiel beenden
-
-
-💥 VON SCHWARZEM LOCH VERSCHLUCKT!
-Du bist einem Schwarzen Loch zu nahe gekommen!
-🔄 Nochmal Spielen
-🎨 Skin-Shop
-🏆 Bestenliste
-☰ Hauptmenü
-
-
-
-0 km/h
-
-
-
-⏸ Pause
-🛒 Shop
-⚙️ Optionen
-☰ Menü
-
-
+        <h2>🏆 BESTENLISTE (Spielzeit: <span id="total-playtime">0.0s</span>)</h2>
+        <div id="score-list-box"></div>
+        <button class="btn-back-menu" style="margin-top:12px;">⬅ Zurück</button>
+      </div>
+    </div>
+    <div id="overlay-settings" class="overlay hidden">
+      <div class="card">
+        <h2>⚙️ EINSTELLUNGEN</h2>
+        <div class="setting-row"><span>🔊 Lautstärke</span><input type="range" id="set-vol" min="0" max="100" value="50"></div>
+        <div class="setting-row"><span>☀️ Helligkeit</span><input type="range" id="set-bright" min="40" max="150" value="100"></div>
+        <div class="setting-row"><span>🖥️ Vollbild</span><button id="btn-fullscreen">Umschalten</button></div>
+        <button id="btn-resume-settings" class="primary" style="margin-top:12px;">✔ Fertig</button>
+      </div>
+    </div>
+    <div id="overlay-gameover" class="overlay hidden">
+      <div class="card">
+        <h1 style="color:#ef4444;">💥 SCHWARZES LOCH!</h1>
+        <p id="gameover-summary"></p>
+        <button id="btn-retry" class="primary">🔄 Nochmal</button>
+        <button class="btn-back-menu">☰ Menü</button>
+      </div>
+    </div>
+  </div>
+  <div id="controls">
+    <div class="speed-box">
+      <div class="speed-readout" id="speed-display">0 km/h</div>
+      <input type="range" id="speed-slider" min="0" max="100" value="0" step="0.2">
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button id="btn-pause">⏸ Pause</button>
+      <button id="btn-bar-shop">🛒 Shop</button>
+      <button id="btn-bar-settings">⚙️ Optionen</button>
+      <button id="btn-bar-menu" class="danger">☰ Menü</button>
+    </div>
+  </div>
+</div>
+<script>
 window.addEventListener('DOMContentLoaded', () => {
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
-const speedSlider = document.getElementById('speed-slider');
-const speedDisplay = document.getElementById('speed-display');
-let width = 800, height = 500;
-function resize() {
-width = canvas.width = canvas.parentElement.clientWidth || 800;
-height = canvas.height = canvas.parentElement.clientHeight || 500;
-}
-window.addEventListener('resize', resize);
-resize();
-// --- GAME STATE ---
-let gameState = 'trailer';
-let gameMode = 'solo';
-let isOnline = true;
-let coins = parseInt(localStorage.getItem('sapsan_coins') || '25', 10);
-let score = 0;
-let sessionTime = 0;
-let totalPlayTime = parseFloat(localStorage.getItem('sapsan_playtime') || '0');
-let matchHistory = JSON.parse(localStorage.getItem('sapsan_history') || '[]');
-let creatorActive = localStorage.getItem('sapsan_creator') === 'true';
-let promoFloxi22Used = localStorage.getItem('sapsan_promo22') === 'true';
-const savedOwned = JSON.parse(localStorage.getItem('sapsan_owned') || '["sapsan"]');
-const skins = [
-{ id: 'sapsan', name: 'Sapsan Klassik', basePrice: 0, owned: savedOwned.includes('sapsan'), body: '#f1f5f9', stripe: '#dc2626', band: '#1d4ed8' },
-{ id: 'galaxy', name: 'Andromeda Neon', basePrice: 20, owned: savedOwned.includes('galaxy'), body: '#1e1b4b', stripe: '#e879f9', band: '#38bdf8' },
-{ id: 'gold', name: 'Floxi Gold Edition', basePrice: 40, owned: savedOwned.includes('gold'), body: '#fef08a', stripe: '#b45309', band: '#f59e0b' },
-{ id: 'cyber', name: 'Cyber Schwarz-Rot', basePrice: 60, owned: savedOwned.includes('cyber'), body: '#0f172a', stripe: '#ef4444', band: '#334155' }
-];
-let equippedSkin = skins[0];
-function saveProgress() {
-try {
-localStorage.setItem('sapsan_coins', coins.toString());
-localStorage.setItem('sapsan_playtime', totalPlayTime.toFixed(1));
-localStorage.setItem('sapsan_history', JSON.stringify(matchHistory.slice(-20)));
-localStorage.setItem('sapsan_creator', creatorActive.toString());
-localStorage.setItem('sapsan_promo22', promoFloxi22Used.toString());
-localStorage.setItem('sapsan_owned', JSON.stringify(skins.filter(s => s.owned).map(s => s.id)));
-} catch (e) {}
-}
-let volume = 0.5;
-let targetFps = 60;
-let lastFrameTime = 0;
-let fpsCounter = 60;
-let sliderVal = 0;
-let currentSpeed = 0;
-let distance = 0;
-let p1 = { y: 0, targetY: 0, alive: true };
-let p2 = { y: -60, alive: false };
-let couplerGuy = { state: 'standing', x: 0, y: -14, vx: 0, vy: 0 };
-let mouseActive = false;
-let blackHoles = [];
-let sparks = [];
-let stars = Array.from({ length: 140 }, () => ({
-x: Math.random(),
-y: Math.random(),
-r: Math.random() * 1.8 + 0.4,
-hue: 200 + Math.random() * 120
-}));
-// --- KEYBOARD & MOUSE INPUT ---
-const keys = {};
-window.addEventListener('keydown', e => {
-if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
-const k = e.key.toLowerCase();
-keys[k] = true;
-initAudio();
-if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
-e.preventDefault();
-}
-if ((k === ' ' || k === 'enter') && (gameState === 'trailer' || gameState === 'gameover')) {
-startGame(gameMode || 'solo');
-}
-if (k === 'escape') {
-openOverlay('overlay-menu');
-}
+  const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2d');
+  const speedSlider = document.getElementById('speed-slider'), speedDisplay = document.getElementById('speed-display');
+  let width = 800, height = 500;
+  function resize() { width = canvas.width = canvas.parentElement.clientWidth || 800; height = canvas.height = canvas.parentElement.clientHeight || 500; }
+  window.addEventListener('resize', resize); resize();
+
+  let gameState = 'trailer', gameMode = 'solo', isOnline = true, coins = 25, score = 0, sessionTime = 0, totalPlayTime = 0, matchHistory = [];
+  let creatorActive = false, promoFloxi22Used = false, volume = 0.5, sliderVal = 0, currentSpeed = 0, distance = 0;
+  let p1 = { y: 0, targetY: 0 }, p2 = { y: -60 }, couplerGuy = { state: 'standing', x: 0, y: -14, vx: 0, vy: 0 }, mouseActive = false;
+  let blackHoles = [], sparks = [], stars = Array.from({ length: 120 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.8 + 0.4, hue: 200 + Math.random() * 120 }));
+  const skins = [
+    { id: 'sapsan', name: 'Sapsan Klassik', basePrice: 0, owned: true, body: '#f1f5f9', stripe: '#dc2626', band: '#1d4ed8' },
+    { id: 'galaxy', name: 'Andromeda Neon', basePrice: 20, owned: false, body: '#1e1b4b', stripe: '#e879f9', band: '#38bdf8' },
+    { id: 'gold', name: 'Floxi Gold', basePrice: 40, owned: false, body: '#fef08a', stripe: '#b45309', band: '#f59e0b' }
+  ];
+  let equippedSkin = skins[0];
+
+  const keys = {};
+  window.addEventListener('keydown', e => {
+    if (document.activeElement?.tagName === 'INPUT') return;
+    const k = e.key.toLowerCase(); keys[k] = true;
+    if ((k === ' ' || k === 'enter') && (gameState === 'trailer' || gameState === 'gameover')) { e.preventDefault(); startGame(gameMode); }
+  });
+  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+  canvas.addEventListener('mousemove', e => { if (gameState === 'playing') { p1.targetY = (e.clientY - canvas.getBoundingClientRect().top) - height * 0.55; mouseActive = true; } });
+  canvas.addEventListener('mousedown', e => { canvas.focus(); if (gameState === 'playing') { p1.targetY = (e.clientY - canvas.getBoundingClientRect().top) - height * 0.55; mouseActive = true; } });
+  speedSlider.addEventListener('input', e => { sliderVal = parseFloat(e.target.value); });
+
+  function computeSpeed(v) { return v <= 0 ? 0 : (v <= 30 ? (v / 30) * 600 : Math.pow(10, 2.778 + ((v - 30) / 70) * 63.22)); }
+  function formatSpeed(s) {
+    if (s < 10000) return Math.round(s) + ' km/h';
+    const exp = Math.floor(Math.log10(s));
+    return (s / Math.pow(10, exp)).toFixed(2) + ' × 10^' + exp + ' km/h';
+  }
+
+  function openOverlay(id) {
+    document.querySelectorAll('.overlay').forEach(el => el.classList.add('hidden'));
+    if (id) { document.getElementById(id).classList.remove('hidden'); if (gameState === 'playing') gameState = 'paused'; }
+    if (id === 'overlay-shop') renderShop();
+    if (id === 'overlay-scores') {
+      document.getElementById('total-playtime').textContent = totalPlayTime.toFixed(1) + 's';
+      document.getElementById('score-list-box').innerHTML = matchHistory.slice(-6).reverse().map((r, i) => `<p>#${i + 1} (${r.mode}): ${r.score} Pkt | ${r.time.toFixed(1)}s</p>`).join('') || '<p>Noch keine Runden.</p>';
+    }
+    if (id === 'overlay-friends') document.getElementById('invite-link').value = window.location.href;
+  }
+
+  function startGame(mode) {
+    gameMode = mode; gameState = 'playing'; score = 0; sessionTime = 0;
+    p1 = { y: 0, targetY: 0 }; p2 = { y: -60 }; couplerGuy = { state: 'standing', x: 0, y: -14, vx: 0, vy: 0 }; blackHoles = [];
+    sliderVal = 36; speedSlider.value = sliderVal; openOverlay(null); canvas.focus();
+  }
+
+  function renderShop() {
+    document.getElementById('shop-coins').textContent = coins;
+    document.getElementById('creator-badge').textContent = creatorActive ? 'FloxiSp (-40%)' : '0%';
+    const c = document.getElementById('skin-container'); c.innerHTML = '';
+    skins.forEach(s => {
+      const price = creatorActive ? Math.floor(s.basePrice * 0.6) : s.basePrice;
+      const d = document.createElement('div'); d.className = 'skin-item';
+      d.innerHTML = `<div class="skin-preview" style="background:linear-gradient(90deg,${s.body},${s.stripe},${s.band})"></div><b>${s.name}</b><span>${s.owned ? 'Besitzt' : price + ' Coins'}</span>`;
+      const b = document.createElement('button');
+      b.textContent = equippedSkin.id === s.id ? 'Aktiv' : (s.owned ? 'Wählen' : 'Kaufen');
+      b.onclick = () => {
+        if (s.owned) { equippedSkin = s; renderShop(); }
+        else if (coins >= price) { coins -= price; s.owned = true; equippedSkin = s; renderShop(); }
+      };
+      d.appendChild(b); c.appendChild(d);
+    });
+  }
+
+  document.getElementById('btn-play-now').onclick = () => startGame('solo');
+  document.getElementById('btn-open-menu').onclick = () => openOverlay('overlay-menu');
+  document.getElementById('btn-start-solo').onclick = () => startGame('solo');
+  document.getElementById('btn-start-versus').onclick = () => startGame('versus');
+  document.getElementById('btn-start-coop').onclick = () => startGame('coop');
+  document.getElementById('btn-start-versus-2').onclick = () => startGame('versus');
+  document.getElementById('btn-shop').onclick = () => openOverlay('overlay-shop');
+  document.getElementById('btn-bar-shop').onclick = () => openOverlay('overlay-shop');
+  document.getElementById('btn-friends').onclick = () => openOverlay('overlay-friends');
+  document.getElementById('btn-scores').onclick = () => openOverlay('overlay-scores');
+  document.getElementById('btn-settings').onclick = () => openOverlay('overlay-settings');
+  document.getElementById('btn-bar-settings').onclick = () => openOverlay('overlay-settings');
+  document.getElementById('btn-bar-menu').onclick = () => openOverlay('overlay-menu');
+  document.getElementById('btn-retry').onclick = () => startGame(gameMode);
+  document.getElementById('btn-quit').onclick = () => { gameState = 'trailer'; openOverlay('overlay-trailer'); };
+  document.getElementById('btn-resume-settings').onclick = () => { openOverlay(null); gameState = 'playing'; };
+  document.querySelectorAll('.btn-back-menu').forEach(b => b.onclick = () => openOverlay('overlay-menu'));
+  document.getElementById('btn-pause').onclick = () => { gameState = gameState === 'playing' ? 'paused' : 'playing'; };
+  document.getElementById('btn-net-toggle').onclick = () => { isOnline = !isOnline; document.getElementById('net-status').textContent = isOnline ? '🟢 ONLINE' : '🟡 OFFLINE'; };
+  document.getElementById('btn-copy-invite').onclick = () => { document.getElementById('invite-link').select(); navigator.clipboard?.writeText(document.getElementById('invite-link').value); document.getElementById('invite-feedback').textContent = 'Link kopiert!'; };
+  document.getElementById('btn-redeem-creator').onclick = () => { if (document.getElementById('input-creator').value.trim().toLowerCase() === 'floxisp') { creatorActive = true; document.getElementById('code-feedback').textContent = 'FloxiSp aktiviert (-40%)!'; renderShop(); } };
+  document.getElementById('btn-redeem-promo').onclick = () => { if (document.getElementById('input-promo').value.trim().toLowerCase() === 'floxi22' && !promoFloxi22Used) { promoFloxi22Used = true; coins += 150; document.getElementById('code-feedback').textContent = '+150 Coins erhalten!'; renderShop(); } };
+  document.getElementById('set-bright').oninput = e => { document.getElementById('game-wrapper').style.filter = `brightness(${e.target.value}%)`; };
+  document.getElementById('btn-fullscreen').onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); };
+
+  let last = performance.now();
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (gameState === 'trailer') sliderVal = 45 + Math.sin(now * 0.001) * 35;
+    if (gameState === 'playing' || gameState === 'trailer') {
+      if (gameState === 'playing') {
+        if (keys['d'] || keys['arrowright']) { sliderVal = Math.min(100, sliderVal + 30 * dt); speedSlider.value = sliderVal; }
+        if (keys['a'] || keys['arrowleft']) { sliderVal = Math.max(0, sliderVal - 30 * dt); speedSlider.value = sliderVal; }
+      }
+      currentSpeed += (computeSpeed(sliderVal) - currentSpeed) * 0.08;
+      speedDisplay.textContent = formatSpeed(currentSpeed);
+      const logSpd = currentSpeed > 1 ? Math.log10(currentSpeed) : 0;
+      const vel = Math.min(45, 2 + logSpd * 0.7);
+      distance += vel;
+      if (gameState === 'playing') { sessionTime += dt; totalPlayTime += dt; score += Math.round(vel * 0.4); }
+      if (currentSpeed >= 476 && couplerGuy.state === 'standing') { couplerGuy.state = 'sliding'; couplerGuy.x = -18; couplerGuy.y = -52; }
+      if (couplerGuy.state === 'sliding') { couplerGuy.x -= 1.6; if (couplerGuy.x < -210) { couplerGuy.state = 'falling'; couplerGuy.vx = -3; couplerGuy.vy = 1.5; } }
+      else if (couplerGuy.state === 'falling') { couplerGuy.x += couplerGuy.vx; couplerGuy.y += couplerGuy.vy; couplerGuy.vy += 0.25; }
+
+      const inSpace = logSpd > 3.0;
+      if (gameState === 'playing' && inSpace) {
+        let km = false;
+        if (keys['w'] || (gameMode === 'solo' && keys['arrowup'])) { p1.y -= 7; km = true; }
+        if (keys['s'] || (gameMode === 'solo' && keys['arrowdown'])) { p1.y += 7; km = true; }
+        if (km) { mouseActive = false; p1.targetY = p1.y; } else if (mouseActive) p1.y += (p1.targetY - p1.y) * 0.18;
+        p1.y = Math.max(-height * 0.42, Math.min(height * 0.35, p1.y));
+        if (gameMode !== 'solo') { if (keys['arrowup']) p2.y -= 7; if (keys['arrowdown']) p2.y += 7; }
+    ctx.restore();
+  }
+  renderShop();
+  requestAnimationFrame(loop);
 });
-window.addEventListener('keyup', e => {
-keys[e.key.toLowerCase()] = false;
-});
-canvas.addEventListener('mousemove', e => {
-if (gameState !== 'playing') return;
-const rect = canvas.getBoundingClientRect();
-p1.targetY = (e.clientY - rect.top) - height * 0.55;
-mouseActive = true;
-});
-canvas.addEventListener('mousedown', e => {
-initAudio();
-canvas.focus();
-if (gameState !== 'playing') return;
-const rect = canvas.getBoundingClientRect();
-p1.targetY = (e.clientY - rect.top) - height * 0.55;
-mouseActive = true;
-});
-canvas.addEventListener('wheel', e => {
-if (gameState !== 'playing') return;
-e.preventDefault();
-sliderVal = Math.max(0, Math.min(100, sliderVal - Math.sign(e.deltaY) * 2.5));
-speedSlider.value = sliderVal;
-}, { passive: false });
-speedSlider.addEventListener('input', e => {
-sliderVal = parseFloat(e.target.value);
-initAudio();
-});
-// --- WEB AUDIO ENGINE ---
-let audioCtx = null;
-let noiseGain = null;
-let clatterTimer = 0;
-function initAudio() {
-try {
-if (audioCtx) {
-if (audioCtx.state === 'suspended') audioCtx.resume();
-return;
-}
-const AudioContext = window.AudioContext || window.webkitAudioContext;
-if (!AudioContext) return;
-audioCtx = new AudioContext();
-const bufferSize = audioCtx.sampleRate * 2;
-const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-const data = buffer.getChannelData(0);
-let lastOut = 0;
-for (let i = 0; i < bufferSize; i++) {
-const white = Math.random() * 2 - 1;
-data[i] = (lastOut + (0.02 * white)) / 1.02;
-lastOut = data[i];
-data[i] *= 2.5;
-}
-const noiseSource = audioCtx.createBufferSource();
-noiseSource.buffer = buffer;
-noiseSource.loop = true;
-const filter = audioCtx.createBiquadFilter();
-filter.type = 'lowpass';
-filter.frequency.value = 160;
-noiseGain = audioCtx.createGain();
-noiseGain.gain.value = 0;
-noiseSource.connect(filter);
-filter.connect(noiseGain);
-noiseGain.connect(audioCtx.destination);
-noiseSource.start();
-} catch (err) {}
-}
-function playSoftClatter() {
-if (!audioCtx || volume <= 0 || currentSpeed < 5 || currentSpeed > 2500) return;
-const osc = audioCtx.createOscillator();
-const gain = audioCtx.createGain();
-osc.type = 'sine';
-osc.frequency.setValueAtTime(95, audioCtx.currentTime);
-osc.frequency.exponentialRampToValueAtTime(42, audioCtx.currentTime + 0.08);
-gain.gain.setValueAtTime(0.08 * volume, audioCtx.currentTime);
-gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.09);
-osc.connect(gain);
-gain.connect(audioCtx.destination);
-osc.start();
-osc.stop(audioCtx.currentTime + 0.09);
-}
-function playCoinChime() {
-if (!audioCtx || volume <= 0) return;
-const osc = audioCtx.createOscillator();
-const gain = audioCtx.createGain();
-osc.type = 'triangle';
-osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
-osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.07);
-gain.gain.setValueAtTime(0.1 * volume, audioCtx.currentTime);
-gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
-osc.connect(gain);
-gain.connect(audioCtx.destination);
-osc.start();
-osc.stop(audioCtx.currentTime + 0.25);
-}
-// --- SPEED CALCULATION ---
-function computeSpeedFromSlider(val) {
-if (val <= 0) return 0;
-if (val <= 30) return (val / 30) * 600;
-const exp = 2.778 + ((val - 30) / 70) * (66 - 2.778);
-return Math.pow(10, exp);
-}
-function formatSpeed(spd) {
-if (spd < 10000) return Math.round(spd).toLocaleString('de-DE') + ' km/h';
-if (spd < 1e12) return (spd / 1e9).toFixed(2) + ' Mrd. km/h';
-const exp = Math.floor(Math.log10(spd));
-const mantissa = (spd / Math.pow(10, exp)).toFixed(2);
-return ${mantissa} × 10^${exp} km/h;
-}
-// --- UI & MENU LOGIC ---
-function openOverlay(id) {
-document.querySelectorAll('.overlay').forEach(el => el.classList.add('hidden'));
-if (id) {
-document.getElementById(id).classList.remove('hidden');
-if (gameState === 'playing') gameState = 'paused';
-}
-if (id === 'overlay-shop') renderShop();
-if (id === 'overlay-scores') renderScores();
-if (id === 'overlay-friends') {
-document.getElementById('invite-link').value = window.location.href;
-}
-}
-function startGame(mode) {
-initAudio();
-gameMode = mode;
-gameState = 'playing';
-score = 0;
-sessionTime = 0;
-p1 = { y: 0, targetY: 0, alive: true };
-p2 = { y: -60, alive: mode !== 'solo' };
-couplerGuy = { state: 'standing', x: 0, y: -14, vx: 0, vy: 0 };
-blackHoles = [];
-mouseActive = false;
-sliderVal = 36;
-speedSlider.value = sliderVal;
-openOverlay(null);
-canvas.focus();
-}
-function togglePause() {
-if (gameState === 'playing') {
-gameState = 'paused';
-document.getElementById('btn-pause').textContent = '▶ Weiter';
-} else if (gameState === 'paused') {
-gameState = 'playing';
-document.getElementById('btn-pause').textContent = '⏸ Pause';
-canvas.focus();
-}
-}
-function quitGame() {
-saveProgress();
-gameState = 'trailer';
-sliderVal = 0;
-speedSlider.value = 0;
-openOverlay('overlay-trailer');
-}
-function renderShop() {
-document.getElementById('shop-coins').textContent = coins;
-if (creatorActive) {
-document.getElementById('creator-badge').textContent = 'FloxiSp (-40% Rabatt!)';
-}
-const container = document.getElementById('skin-container');
-container.innerHTML = '';
-skins.forEach(skin => {
-const finalPrice = creatorActive ? Math.floor(skin.basePrice * 0.6) : skin.basePrice;
-const div = document.createElement('div');
-div.className = 'skin-item';
-div.innerHTML = <div class="skin-preview" style="background: linear-gradient(180deg, ${skin.body} 50%, ${skin.stripe} 50%, ${skin.stripe} 65%, ${skin.band} 65%);"></div> <strong>${skin.name}</strong> <span>${skin.owned ? 'Freigeschaltet' :🪙 ${finalPrice} Coins}</span> ;
-const btn = document.createElement('button');
-if (equippedSkin.id === skin.id) {
-btn.textContent = '✔ Ausgerüstet';
-btn.className = 'success';
-} else if (skin.owned) {
-btn.textContent = 'Ausrüsten';
-btn.onclick = () => { equippedSkin = skin; renderShop(); };
-} else {
-btn.textContent = 'Kaufen';
-btn.className = 'primary';
-btn.onclick = () => {
-if (coins >= finalPrice) {
-coins -= finalPrice;
-skin.owned = true;
-equippedSkin = skin;
-playCoinChime();
-saveProgress();
-renderShop();
-} else {
-const fb = document.getElementById('code-feedback');
-fb.style.color = '#f87171';
-fb.textContent = 'Nicht genug Coins! Nutze Code Floxi22 für +150 Coins.';
-}
-};
-}
-div.appendChild(btn);
-container.appendChild(div);
-});
-}
-function renderScores() {
-document.getElementById('total-playtime').textContent = totalPlayTime.toFixed(1) + 's';
-const best = matchHistory.reduce((m, r) => Math.max(m, r.score), 0);
-document.getElementById('best-score').textContent = best;
-const tbody = document.getElementById('score-table-body');
-tbody.innerHTML = matchHistory.slice().reverse().slice(0, 8).map((r, i) => `
-${i + 1}
-${r.mode.toUpperCase()}${r.score}+${r.coins}${r.time.toFixed(1)}s`).join('') || 'Noch keine abgeschlossenen Runden.';
-}
-// --- BIND ALL BUTTONS ---
-document.getElementById('btn-play-now').onclick = () => startGame('solo');
-document.getElementById('btn-open-menu').onclick = () => openOverlay('overlay-menu');
-document.getElementById('btn-start-solo').onclick = () => startGame('solo');
-document.getElementById('btn-start-versus').onclick = () => startGame('versus');
-document.getElementById('btn-start-coop').onclick = () => startGame('coop');
-document.getElementById('btn-start-versus-2').onclick = () => startGame('versus');
-document.getElementById('btn-shop').onclick = () => openOverlay('overlay-shop');
-document.getElementById('btn-bar-shop').onclick = () => openOverlay('overlay-shop');
-document.getElementById('btn-go-shop').onclick = () => openOverlay('overlay-shop');
-document.getElementById('btn-friends').onclick = () => openOverlay('overlay-friends');
-document.getElementById('btn-scores').onclick = () => openOverlay('overlay-scores');
-document.getElementById('btn-go-scores').onclick = () => openOverlay('overlay-scores');
-document.getElementById('btn-settings').onclick = () => openOverlay('overlay-settings');
-document.getElementById('btn-bar-settings').onclick = () => openOverlay('overlay-settings');
-document.getElementById('btn-bar-menu').onclick = () => openOverlay('overlay-menu');
-document.getElementById('btn-pause').onclick = togglePause;
-document.getElementById('btn-quit').onclick = quitGame;
-document.getElementById('btn-quit-settings').onclick = quitGame;
-document.getElementById('btn-retry').onclick = () => startGame(gameMode);
-document.getElementById('btn-resume-settings').onclick = () => {
-openOverlay(null);
-if (p1.alive) {
-gameState = 'playing';
-canvas.focus();
-}
-};
-document.querySelectorAll('.btn-back-menu').forEach(btn => {
-btn.onclick = () => openOverlay('overlay-menu');
-});
-document.getElementById('btn-download-html').onclick = () => {
-const htmlContent = '\n' + document.documentElement.outerHTML;
-const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-const a = document.createElement('a');
-a.href = URL.createObjectURL(blob);
-a.download = 'index.html';
-a.click();
-};
-document.getElementById('btn-net-toggle').onclick = () => {
-isOnline = !isOnline;
-document.getElementById('btn-net-toggle').textContent = isOnline ? 'Modus: 🟢 ONLINE' : 'Modus: 🟡 OFFLINE';
-document.getElementById('net-status').textContent = isOnline ? '🟢 ONLINE' : '🟡 OFFLINE';
-};
-document.getElementById('btn-copy-invite').onclick = () => {
-const input = document.getElementById('invite-link');
-input.select();
-navigator.clipboard?.writeText(input.value);
-document.getElementById('invite-feedback').textContent = '✅ Link kopiert! Sende ihn deinen Freunden.';
-};
-document.getElementById('btn-redeem-creator').onclick = () => {
-const val = document.getElementById('input-creator').value.trim();
-const fb = document.getElementById('code-feedback');
-if (val.toLowerCase() === 'floxisp') {
-creatorActive = true;
-saveProgress();
-fb.style.color = '#4ade80';
-fb.textContent = '🎉 Creator-Code "FloxiSp" aktiviert! Alle Skins sind jetzt 40% günstiger!';
-renderShop();
-} else {
-fb.style.color = '#f87171';
-fb.textContent = '❌ Ungültiger Creator-Code.';
-}
-};
-document.getElementById('btn-redeem-promo').onclick = () => {
-const val = document.getElementById('input-promo').value.trim();
-const fb = document.getElementById('code-feedback');
-if (val.toLowerCase() === 'floxi22') {
-if (!promoFloxi22Used) {
-promoFloxi22Used = true;
-coins += 150;
-saveProgress();
-fb.style.color = '#4ade80';
-fb.textContent = '🎁 Code "Floxi22" eingelöst! +150 Gratis-Coins erhalten!';
-renderShop();
-} else {
-fb.style.color = '#facc15';
-fb.textContent = '⚠️ Code "Floxi22" wurde bereits eingelöst.';
-}
-} else {
-fb.style.color = '#f87171';
-fb.textContent = '❌ Ungültiger Promo-Code.';
-}
-};
-document.getElementById('set-vol').oninput = e => {
-volume = e.target.value / 100;
-document.getElementById('lbl-vol').textContent = Math.round(volume * 100) + '%';
-};
-document.getElementById('set-bright').oninput = e => {
-const bright = e.target.value;
-document.getElementById('lbl-bright').textContent = bright + '%';
-document.getElementById('game-wrapper').style.filter = brightness(${bright}%);
-};
-document.getElementById('set-fps').onchange = e => {
-targetFps = parseInt(e.target.value, 10);
-};
-document.getElementById('btn-fullscreen').onclick = () => {
-if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-else document.exitFullscreen?.();
-};
-// --- SIMULATION UPDATE ---
-function update(dt) {
-if (gameState === 'trailer') {
-sliderVal = 45 + Math.sin(Date.now() * 0.001) * 35;
-}
-if (gameState !== 'playing' && gameState !== 'trailer') return;
-if (gameState === 'playing') {
-if (keys['d'] || keys['arrowright']) {
-sliderVal = Math.min(100, sliderVal + 32 * dt);
-speedSlider.value = sliderVal;
-}
-if (keys['a'] || keys['arrowleft']) {
-sliderVal = Math.max(0, sliderVal - 32 * dt);
-speedSlider.value = sliderVal;
-}
-}
-const targetSpd = computeSpeedFromSlider(sliderVal);
-currentSpeed += (targetSpd - currentSpeed) * 0.08;
-speedDisplay.textContent = formatSpeed(currentSpeed);
-const logSpd = currentSpeed > 1 ? Math.log10(currentSpeed) : 0;
-const visualVel = Math.min(48, 2 + logSpd * 0.72);
-distance += visualVel;
-if (gameState === 'playing') {
-sessionTime += dt;
-totalPlayTime += dt;
-score += Math.round(visualVel * 0.4);
-}
-if (noiseGain && audioCtx) {
-const targetGain = currentSpeed > 2 ? Math.min(0.14, (logSpd / 66) * 0.14) * volume : 0;
-noiseGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.1);
-clatterTimer -= visualVel;
-if (clatterTimer <= 0 && currentSpeed > 5 && currentSpeed < 2500) {
-playSoftClatter();
-clatterTimer = 140;
-}
-}
-if (currentSpeed >= 476 && couplerGuy.state === 'standing') {
-couplerGuy.state = 'sliding';
-couplerGuy.x = -18;
-couplerGuy.y = -52;
-}
-if (couplerGuy.state === 'sliding') {
-couplerGuy.x -= 1.6;
-if (couplerGuy.x < -210) {
-couplerGuy.state = 'falling';
-couplerGuy.vx = -3;
-couplerGuy.vy = 1.5;
-}
-} else if (couplerGuy.state === 'falling') {
-couplerGuy.x += couplerGuy.vx;
-couplerGuy.y += couplerGuy.vy;
-couplerGuy.vy += 0.25;
-}
-const inSpace = logSpd > 3.0;
-if (gameState === 'playing') {
-const moveSpd = 7.5;
-const minY = -height * 0.44;
-const maxY = height * 0.36;
-if (inSpace) {
-let keyMoved = false;
-if (keys['w'] || (gameMode === 'solo' && keys['arrowup'])) {
-p1.y -= moveSpd;
-keyMoved = true;
-}
-if (keys['s'] || (gameMode === 'solo' && keys['arrowdown'])) {
-p1.y += moveSpd;
-keyMoved = true;
-}
-if (keyMoved) {
-mouseActive = false;
-p1.targetY = p1.y;
-} else if (mouseActive) {
-p1.y += (p1.targetY - p1.y) * 0.18;
-}
-p1.y = Math.max(minY, Math.min(maxY, p1.y));
-if (gameMode !== 'solo') {
-if (keys['arrowup'] || keys['i']) p2.y -= moveSpd;
-if (keys['arrowdown'] || keys['k']) p2.y += moveSpd;
-p2.y = Math.max(minY, Math.min(maxY, p2.y));
-}
-} else {
-p1.y += (0 - p1.y) * 0.12;
-p1.targetY = 0;
-p2.y += (-70 - p2.y) * 0.12;
-}
-}
-if (inSpace && gameState === 'playing') {
-if (Math.random() < 0.022) {
-blackHoles.push({
-x: width + 80,
-y: (Math.random() - 0.5) * height * 0.72,
-r: 22 + Math.random() * 14,
-passed: false
-});
-}
-}
-for (let i = blackHoles.length - 1; i >= 0; i--) {
-const bh = blackHoles[i];
-bh.x -= visualVel * 0.65;
-if (!bh.passed && bh.x < width * 0.32 - 90) {
-bh.passed = true;
-if (gameState === 'playing') {
-coins += 5;
-score += 250;
-playCoinChime();
-saveProgress();
-}
-}
-if (gameState === 'playing') {
-const tx = width * 0.32;
-const ty = height * 0.55 + p1.y - 20;
-const dist = Math.hypot(bh.x - tx, (height * 0.55 + bh.y) - ty);
-if (dist < bh.r + 18) {
-triggerGameOver();
-return;
-}
-}
-if (bh.x < -120) blackHoles.splice(i, 1);
-}
-if (Math.random() < 0.35) {
-sparks.push({ x: 45, y: -78, vx: -3 - Math.random() * 6, vy: (Math.random() - 0.5) * 4, life: 16 });
-}
-for (let i = sparks.length - 1; i >= 0; i--) {
-sparks[i].x += sparks[i].vx;
-sparks[i].y += sparks[i].vy;
-sparks[i].life--;
-if (sparks[i].life <= 0) sparks.splice(i, 1);
-}
-document.getElementById('hud-coins').textContent = coins;
-document.getElementById('hud-score').textContent = score;
-document.getElementById('hud-time').textContent = sessionTime.toFixed(1) + 's';
-const banner = document.getElementById('banner-text');
-if (logSpd >= 50) {
-banner.textContent = '🌌 ZENTRUM DER LEUCHTENDEN SPIRALGALAXIE ERREICHT!';
-} else if (inSpace) {
-banner.textContent = '🪐 STEUERUNG AKTIV (MAUS & W/S/PFEILE) — WEICHE SCHWARZEN LÖCHERN AUS (+5 COINS)!';
-} else {
-banner.textContent = '🚄 SAPSAN NACHTEXPRESS — DRÜCKE [D] ODER REGLER FÜR GALAXIE-FLUG';
-}
-}
-function triggerGameOver() {
-gameState = 'gameover';
-matchHistory.push({ mode: gameMode, score, coins: 0, time: sessionTime });
-saveProgress();
-document.getElementById('gameover-summary').textContent =
-Spielzeit: ${sessionTime.toFixed(1)}s | Punkte: ${score} | Aktuelle Coins: ${coins};
-openOverlay('overlay-gameover');
-}
-// --- RENDERING ---
-function drawGalaxyAndSpace(logSpd) {
-const bg = ctx.createLinearGradient(0, 0, 0, height);
-bg.addColorStop(0, '#02040a');
-bg.addColorStop(1, '#091126');
-ctx.fillStyle = bg;
-ctx.fillRect(0, 0, width, height);
-const warpFactor = Math.max(0, (logSpd - 4) / 30);
-stars.forEach(s => {
-const sx = ((s.x * width - distance * (0.2 + warpFactor * 2)) % width + width) % width;
-const sy = s.y * height;
-ctx.strokeStyle = hsla(${s.hue}, 90%, 75%, 0.85);
-ctx.lineWidth = s.r;
-ctx.beginPath();
-ctx.moveTo(sx, sy);
-ctx.lineTo(sx + 2 + warpFactor * 65, sy);
-ctx.stroke();
-});
-if (logSpd > 3 && logSpd < 22) {
-const earthY = height + 360 - Math.min(260, (logSpd - 3) * 45) + (logSpd > 10 ? (logSpd - 10) * 60 : 0);
-ctx.save();
-ctx.beginPath();
-ctx.arc(width * 0.5, earthY, 460, 0, Math.PI * 2);
-ctx.fillStyle = '#0c4a6e';
-ctx.fill();
-ctx.strokeStyle = '#38bdf8';
-ctx.lineWidth = 6;
-ctx.stroke();
-ctx.restore();
-}
-if (logSpd >= 18) {
-const galAlpha = Math.min(1, (logSpd - 18) / 15);
-const gx = width * 0.72;
-const gy = height * 0.46;
-const rot = Date.now() * 0.0005;
-ctx.save();
-ctx.translate(gx, gy);
-ctx.rotate(rot);
-ctx.globalAlpha = galAlpha;
-const coreGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 170);
-coreGrad.addColorStop(0, '#ffffff');
-coreGrad.addColorStop(0.2, '#f0abfc');
-coreGrad.addColorStop(0.5, '#38bdf8');
-coreGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
-ctx.fillStyle = coreGrad;
-ctx.beginPath();
-ctx.arc(0, 0, 170, 0, Math.PI * 2);
-ctx.fill();
-for (let arm = 0; arm < 4; arm++) {
-ctx.rotate(Math.PI / 2);
-ctx.strokeStyle = arm % 2 === 0 ? 'rgba(232, 121, 249, 0.55)' : 'rgba(56, 189, 248, 0.55)';
-ctx.lineWidth = 6;
-ctx.beginPath();
-for (let t = 0; t < 28; t++) {
-const angle = t * 0.22;
-const rad = t * 6.2;
-const px = Math.cos(angle) * rad;
-const py = Math.sin(angle) * rad * 0.65;
-if (t === 0) ctx.moveTo(px, py);
-else ctx.lineTo(px, py);
-}
-ctx.stroke();
-}
-ctx.restore();
-}
-}
-function drawGroundTracks(logSpd) {
-if (logSpd > 3.0) return;
-const groundY = height * 0.62;
-ctx.fillStyle = '#0f172a';
-ctx.fillRect(0, groundY, width, height - groundY);
-ctx.fillStyle = '#94a3b8';
-ctx.fillRect(0, groundY - 2, width, 3);
-const spacing = 30;
-const off = distance % spacing;
-ctx.fillStyle = '#334155';
-for (let x = -spacing; x < width + spacing; x += spacing) {
-ctx.fillRect(x - off, groundY + 1, 14, 6);
-}
-}
-function drawTrain(x, y, skin, showStickmen) {
-ctx.save();
-ctx.translate(x, y);
-[-210, 12].forEach((cx, idx) => {
-const isFront = idx === 1;
-const w = 195, h = 52;
-ctx.fillStyle = skin.body;
-ctx.beginPath();
-if (isFront) {
-ctx.roundRect(cx, -h, w, h, [4, 28, 4, 4]);
-} else {
-ctx.roundRect(cx, -h, w, h, [28, 4, 4, 4]);
-}
-ctx.fill();
-ctx.fillStyle = skin.stripe;
-ctx.fillRect(cx + 4, -26, w - 8, 5);
-ctx.fillStyle = skin.band;
-ctx.fillRect(cx + 4, -21, w - 8, 12);
-ctx.fillStyle = '#fef08a';
-for (let wx = cx + 22; wx < cx + w - 28; wx += 26) {
-ctx.fillRect(wx, -42, 16, 9);
-}
-});
-ctx.fillStyle = '#475569';
-ctx.fillRect(-15, -18, 27, 8);
-ctx.fillStyle = '#94a3b8';
-ctx.fillRect(-6, -20, 12, 12);
-ctx.strokeStyle = '#cbd5e1';
-ctx.lineWidth = 2;
-ctx.beginPath();
-ctx.moveTo(45, -52);
-ctx.lineTo(32, -66);
-ctx.lineTo(48, -78);
-ctx.stroke();
-sparks.forEach(sp => {
-ctx.fillStyle = '#38bdf8';
-ctx.beginPath();
-ctx.arc(sp.x, sp.y, 2, 0, Math.PI * 2);
-ctx.fill();
-});
-if (showStickmen) {
-ctx.strokeStyle = '#38bdf8';
-ctx.lineWidth = 2.5;
-ctx.beginPath();
-ctx.moveTo(85, -55);
-ctx.lineTo(118, -55);
-ctx.stroke();
-ctx.beginPath();
-ctx.arc(123, -56, 4, 0, Math.PI * 2);
-ctx.fillStyle = '#38bdf8';
-ctx.fill();
-ctx.strokeStyle = '#facc15';
-ctx.fillStyle = '#facc15';
-ctx.beginPath();
-ctx.arc(couplerGuy.x, couplerGuy.y - 22, 4, 0, Math.PI * 2);
-ctx.fill();
-ctx.beginPath();
-ctx.moveTo(couplerGuy.x, couplerGuy.y - 18);
-ctx.lineTo(couplerGuy.x, couplerGuy.y - 4);
-ctx.stroke();
-}
-ctx.restore();
-}
-function drawBlackHoles() {
-blackHoles.forEach(bh => {
-const by = height * 0.55 + bh.y;
-ctx.save();
-ctx.translate(bh.x, by);
-const grad = ctx.createRadialGradient(0, 0, bh.r * 0.5, 0, 0, bh.r * 1.9);
-grad.addColorStop(0, '#000000');
-grad.addColorStop(0.55, '#f97316');
-grad.addColorStop(0.8, '#a855f7');
-grad.addColorStop(1, 'rgba(0,0,0,0)');
-ctx.fillStyle = grad;
-ctx.beginPath();
-ctx.arc(0, 0, bh.r * 1.9, 0, Math.PI * 2);
-ctx.fill();
-ctx.fillStyle = '#000000';
-ctx.beginPath();
-ctx.arc(0, 0, bh.r * 0.75, 0, Math.PI * 2);
-ctx.fill();
-ctx.strokeStyle = '#fde047';
-ctx.lineWidth = 2;
-ctx.stroke();
-ctx.restore();
-});
-}
-function draw() {
-const logSpd = currentSpeed > 1 ? Math.log10(currentSpeed) : 0;
-drawGalaxyAndSpace(logSpd);
-drawGroundTracks(logSpd);
-drawBlackHoles();
-const baseTrainY = logSpd > 3.0 ? height * 0.55 + p1.y : height * 0.62 - 4;
-drawTrain(width * 0.32, baseTrainY, equippedSkin, true);
-if (gameMode !== 'solo' && gameState === 'playing') {
-const p2Y = logSpd > 3.0 ? height * 0.55 + p2.y : height * 0.62 - 75;
-drawTrain(width * 0.32, p2Y, skins[2], false);
-}
-}
-// --- MAIN LOOP ---
-let frameCount = 0;
-let fpsTimer = performance.now();
-function loop(now) {
-requestAnimationFrame(loop);
-const interval = 1000 / targetFps;
-const elapsed = now - lastFrameTime;
-if (elapsed < interval) return;
-lastFrameTime = now - (elapsed % interval);
-frameCount++;
-if (now - fpsTimer >= 1000) {
-fpsCounter = frameCount;
-document.getElementById('hud-fps').textContent = fpsCounter + ' FPS';
-frameCount = 0;
-fpsTimer = now;
-}
-update(Math.min(0.05, elapsed / 1000));
-draw();
-}
-renderShop();
-requestAnimationFrame(loop);
-});
+</script>
+</body>
+</html>
